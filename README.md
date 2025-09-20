@@ -141,11 +141,39 @@ The platform uses MySQL with the following main tables:
 
 ### Seed Data
 The database includes:
-- Admin user: `admin@gripinvest.com` / `admin123`
+- Admin user: `admin@example.com` / `AdminPassword123!`
 - Sample users with different risk appetites
 - Pre-configured investment products
 - Sample investment records
 - Transaction log examples
+
+## 📋 API Documentation
+
+### Postman Collection
+
+A comprehensive Postman collection is included: `Mini_Investment_Platform_API.postman_collection.json`
+
+**Import Instructions:**
+1. Open Postman
+2. Click "Import" button
+3. Select the `Mini_Investment_Platform_API.postman_collection.json` file
+4. The collection includes all API endpoints with example requests
+
+**Collection Features:**
+- ✅ All authentication endpoints
+- ✅ Product management (CRUD + AI features)
+- ✅ Investment operations
+- ✅ Portfolio management
+- ✅ Transaction logging
+- ✅ Admin functions
+- ✅ Health checks
+- ✅ Auto-token management
+- ✅ Environment variables
+- ✅ Example requests with realistic data
+
+**Default Admin Account:**
+- Email: admin@example.com
+- Password: AdminPassword123!
 
 ## 🧪 Testing
 

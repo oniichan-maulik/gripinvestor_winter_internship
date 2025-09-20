@@ -283,6 +283,12 @@ export const investmentsAPI = {
     const response = await api.put('/api/investments/update-values', { productId, newPrice });
     return response.data;
   },
+
+  // Get user investment by product
+  getUserInvestmentByProduct: async (productId) => {
+    const response = await api.get(`/api/investments/product/${productId}/user`);
+    return response.data;
+  },
 };
 
 // Logs API

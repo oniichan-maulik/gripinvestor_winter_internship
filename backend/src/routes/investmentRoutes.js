@@ -46,6 +46,7 @@ router.get('/portfolio/insights', InvestmentController.getPortfolioInsights);
 router.get('/history', InvestmentController.getInvestmentHistory);
 router.get('/snapshots', InvestmentController.getPortfolioSnapshots);
 router.get('/validate', InvestmentController.validateInvestment);
+router.get('/product/:productId/user', InvestmentController.getUserInvestmentByProduct);
 router.get('/:id', InvestmentController.getInvestmentById);
 router.post('/:id/sell', sellInvestmentValidation, InvestmentController.sellInvestment);
 

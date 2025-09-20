@@ -476,6 +476,48 @@ class InvestmentController {
       });
     }
   }
+
+  /**
+   * Get user investment by product
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   */
+  static async getUserInvestmentByProduct(req, res) {
+    try {
+      const { productId } = req.params;
+      const userId = req.user.id;
+
+      // Validate input
+      if (!productId) {
+        return res.status(400).json({
+          success: false,
+          message: 'Product ID is required'
+        });
+      }
+
+      // Get user's investment for this product
+      const investment = await InvestmentModel.getUserInvestmentByProduct(userId, productId);
+
+      if (investment) {
+        res.json({
+          success: true,
+          data: investment
+        });
+      } else {
+        res.json({
+          success: true,
+          data: null,
+          message: 'No investment found for this product'
+        });
+      }
+    } catch (error) {
+      logger.error('Error getting user investment by product:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Internal server error'
+      });
+    }
+  }
 }
 
 module.exports = InvestmentController;

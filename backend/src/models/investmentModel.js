@@ -481,6 +481,40 @@ class InvestmentModel {
     
     return executeQuery(query, [userId, days]);
   }
+
+  /**
+   * Get user investment by product
+   * @param {number} userId - User ID
+   * @param {number} productId - Product ID
+   * @returns {Promise<Object|null>} User investment for the product
+   */
+  static async getUserInvestmentByProduct(userId, productId) {
+    try {
+      const query = `
+        SELECT 
+          i.*,
+          p.name as product_name,
+          p.category as product_category,
+          p.risk_level as product_risk_level,
+          p.current_price as product_current_price,
+          (i.units * p.current_price) as current_value,
+          ((i.units * p.current_price) - i.amount) as gain_loss,
+          (((i.units * p.current_price) - i.amount) / i.amount * 100) as gain_loss_percentage
+        FROM investments i
+        JOIN investment_products p ON i.product_id = p.id
+        WHERE i.user_id = ? AND i.product_id = ? AND i.status = 'active'
+        ORDER BY i.investment_date DESC
+        LIMIT 1
+      `;
+      
+      const investments = await executeQuery(query, [userId, productId]);
+      
+      return investments.length > 0 ? investments[0] : null;
+    } catch (error) {
+      logger.error('Error getting user investment by product:', error);
+      throw error;
+    }
+  }
 }
 
 module.exports = InvestmentModel;

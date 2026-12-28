@@ -6,7 +6,6 @@
 const { executeQuery } = require('../config/db');
 const AIService = require('../services/aiService');
 const { logger } = require('../config/db');
-const { validationResult } = require('express-validator');
 
 class LogController {
   /**
@@ -56,12 +55,12 @@ class LogController {
 
       if (startDate) {
         whereConditions.push('created_at >= ?');
-        params.push(startDate);
+        params.push(new Date(startDate));
       }
 
       if (endDate) {
         whereConditions.push('created_at <= ?');
-        params.push(endDate);
+        params.push(new Date(endDate));
       }
 
       // Admin can see all logs, users can only see their own
@@ -94,7 +93,7 @@ class LogController {
         LIMIT ? OFFSET ?
       `;
 
-      params.push(limit, offset);
+      params.push(Number(limit), offset);
       const logs = await executeQuery(query, params);
 
       res.json({
@@ -142,12 +141,12 @@ class LogController {
       // Add filters
       if (startDate) {
         whereConditions.push('created_at >= ?');
-        params.push(startDate);
+        params.push(new Date(startDate));
       }
 
       if (endDate) {
         whereConditions.push('created_at <= ?');
-        params.push(endDate);
+        params.push(new Date(endDate));
       }
 
       if (statusCode) {
@@ -184,7 +183,7 @@ class LogController {
         LIMIT ? OFFSET ?
       `;
 
-      params.push(limit, offset);
+      params.push(Number(limit), offset);
       const errorLogs = await executeQuery(query, params);
 
       res.json({
@@ -372,7 +371,7 @@ class LogController {
         ORDER BY count DESC
       `;
 
-      const statusStats = await executeQuery(statusStatsQuery, params);
+      const statusStats = await executeQuery(statusStatsQuery, [...params, ...params]);
 
       // Get daily usage
       const dailyUsageQuery = `
@@ -430,12 +429,12 @@ class LogController {
       // Add date filters
       if (startDate) {
         whereConditions.push('created_at >= ?');
-        params.push(startDate);
+        params.push(new Date(startDate));
       }
 
       if (endDate) {
         whereConditions.push('created_at <= ?');
-        params.push(endDate);
+        params.push(new Date(endDate));
       }
 
       const whereClause = `WHERE ${whereConditions.join(' AND ')}`;
@@ -453,7 +452,7 @@ class LogController {
       // Get user activity
       const query = `
         SELECT 
-          method, endpoint, status_code, response_time_ms, 
+          id, user_id, method, endpoint, status_code, response_time_ms, 
           created_at, error_message
         FROM transaction_logs
         ${whereClause}
@@ -461,7 +460,7 @@ class LogController {
         LIMIT ? OFFSET ?
       `;
 
-      params.push(limit, offset);
+      params.push(Number(limit), offset);
       const activity = await executeQuery(query, params);
 
       res.json({

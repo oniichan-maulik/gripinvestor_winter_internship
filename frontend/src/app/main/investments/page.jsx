@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { 
   TrendingUp, 
@@ -16,23 +17,11 @@ import {
 } from 'lucide-react';
 import { investmentsAPI } from '../../../services/api';
 import { useAuth } from '../../../hooks/useAuth';
-import { 
-  PieChart as RechartsPieChart, 
-  Pie, 
-  Cell, 
-  ResponsiveContainer, 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Legend,
-  BarChart,
-  Bar
-} from 'recharts';
+import SellButton from '../../../components/SellButton';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+
+const AllocationChart = dynamic(() => import('../../../components/PortfolioChart').then((m) => m.AllocationChart), { ssr: false });
 
 export default function InvestmentsPage() {
   const [investments, setInvestments] = useState([]);
@@ -56,12 +45,14 @@ export default function InvestmentsPage() {
 
   const loadInvestmentData = async () => {
     try {
-      setLoading(true);
-      
-      const [investmentsResponse, summaryResponse, insightsResponse, snapshotsResponse] = await Promise.all([
+      // AI insights can be slow, so they fill in later; the API client reports their errors
+      investmentsAPI.getPortfolioInsights()
+        .then((response) => setPortfolioInsights(response.data.insights))
+        .catch(() => {});
+
+      const [investmentsResponse, summaryResponse, snapshotsResponse] = await Promise.all([
         investmentsAPI.getInvestments(filters),
         investmentsAPI.getPortfolioSummary(),
-        investmentsAPI.getPortfolioInsights(),
         investmentsAPI.getPortfolioSnapshots(30)
       ]);
 
@@ -69,10 +60,7 @@ export default function InvestmentsPage() {
         setInvestments(investmentsResponse.data.investments);
       }
       if (summaryResponse.success) {
-        setPortfolioSummary(summaryResponse.data.summary);
-      }
-      if (insightsResponse.success) {
-        setPortfolioInsights(insightsResponse.data.insights);
+        setPortfolioSummary({ ...summaryResponse.data.summary, breakdown: summaryResponse.data.breakdown });
       }
       if (snapshotsResponse.success) {
         setPortfolioSnapshots(snapshotsResponse.data);
@@ -84,6 +72,22 @@ export default function InvestmentsPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const exportCsv = () => {
+    const columns = ['product_name', 'product_category', 'product_risk_level', 'units', 'amount', 'current_value', 'gain_loss', 'status', 'investment_date'];
+    // Quote every cell, and neutralize text a spreadsheet would run as a formula
+    const cell = (value) => {
+      const text = String(value ?? '').replace(/"/g, '""');
+      return `"${typeof value === 'string' && /^[=+\-@]/.test(text) ? `'${text}` : text}"`;
+    };
+    const rows = investments.map((investment) => columns.map((column) => cell(investment[column])).join(','));
+    const url = URL.createObjectURL(new Blob([[columns.join(','), ...rows].join('\n')], { type: 'text/csv' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'investments.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const formatCurrency = (amount) => {
@@ -121,18 +125,6 @@ export default function InvestmentsPage() {
       case 'high': return 'badge-error';
       default: return 'badge-default';
     }
-  };
-
-  const getCategoryColor = (category) => {
-    const colors = {
-      'stocks': '#3b82f6',
-      'bonds': '#10b981',
-      'mutual_funds': '#f59e0b',
-      'etfs': '#8b5cf6',
-      'real_estate': '#ef4444',
-      'commodities': '#06b6d4'
-    };
-    return colors[category] || '#6b7280';
   };
 
   const tabs = [
@@ -285,29 +277,7 @@ export default function InvestmentsPage() {
             </div>
             <div className="card-content">
               <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RechartsPieChart>
-                    <Pie
-                      data={portfolioSummary?.breakdown?.byCategory?.map(item => ({
-                        name: item.category,
-                        value: item.total_invested,
-                        color: getCategoryColor(item.category)
-                      })) || []}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      paddingAngle={5}
-                      dataKey="value"
-                    >
-                      {(portfolioSummary?.breakdown?.byCategory || []).map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={getCategoryColor(entry.category)} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value) => [formatCurrency(value), 'Amount']} />
-                    <Legend />
-                  </RechartsPieChart>
-                </ResponsiveContainer>
+                <AllocationChart byCategory={portfolioSummary?.breakdown?.byCategory} />
               </div>
             </div>
           </div>
@@ -363,7 +333,7 @@ export default function InvestmentsPage() {
                   <option value="pending">Pending</option>
                   <option value="">All</option>
                 </select>
-                <button className="btn-outline btn-sm">
+                <button onClick={exportCsv} disabled={investments.length === 0} className="btn-outline btn-sm">
                   <Download className="h-4 w-4 mr-1" />
                   Export
                 </button>
@@ -449,15 +419,13 @@ export default function InvestmentsPage() {
                               <Eye className="h-3 w-3" />
                             </Link>
                             {investment.status === 'active' && (
-                              <button
-                                onClick={() => {
-                                  // Handle sell investment
-                                  toast.info('Sell functionality coming soon');
-                                }}
-                                className="btn-outline btn-sm text-error-600 hover:bg-error-50"
-                              >
-                                Sell
-                              </button>
+                              <SellButton
+                                investmentId={investment.id}
+                                units={investment.units}
+                                price={investment.current_product_price}
+                                onSold={loadInvestmentData}
+                                className="btn-sm"
+                              />
                             )}
                           </div>
                         </td>

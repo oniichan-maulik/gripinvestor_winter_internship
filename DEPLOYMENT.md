@@ -106,6 +106,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=https://api.yourdomain.com
     container_name: investment_frontend_prod
     environment:
       - NODE_ENV=production
@@ -300,12 +302,12 @@ fi
 **Dockerfile Optimizations**
 ```dockerfile
 # Multi-stage build for smaller images
-FROM node:18-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production
 
-FROM node:18-alpine AS runtime
+FROM node:24-alpine AS runtime
 WORKDIR /app
 COPY --from=builder /app/node_modules ./node_modules
 COPY . .
@@ -315,8 +317,8 @@ CMD ["npm", "start"]
 
 ### 9. Security Considerations
 
-1. **Environment Variables**: Never commit sensitive data
-2. **Database Security**: Use strong passwords and limit access
+1. **Environment Variables**: Never commit sensitive data. The backend will not start in production without a private `JWT_SECRET`
+2. **Database Security**: Use strong passwords and limit access. In production, set `DB_SSL=true` and give MySQL a trusted certificate. `mysql/init.sql` creates demo accounts, including an admin, with published passwords: delete them or change their passwords before going live
 3. **SSL/TLS**: Always use HTTPS in production
 4. **Firewall**: Configure proper firewall rules
 5. **Updates**: Keep all dependencies updated

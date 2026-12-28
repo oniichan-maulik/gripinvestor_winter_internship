@@ -17,25 +17,23 @@ router.use(authenticateToken);
 const createInvestmentValidation = [
   body('productId')
     .isInt({ min: 1 })
-    .withMessage('Valid product ID is required'),
+    .withMessage('Valid product ID is required')
+    .toInt(),
   body('amount')
     .isFloat({ min: 1 })
     .withMessage('Investment amount must be at least 1')
-];
-
-const sellInvestmentValidation = [
-  body('sellPrice')
-    .isFloat({ min: 0.01 })
-    .withMessage('Valid sell price is required')
+    .toFloat()
 ];
 
 const updateInvestmentValuesValidation = [
   body('productId')
     .isInt({ min: 1 })
-    .withMessage('Valid product ID is required'),
+    .withMessage('Valid product ID is required')
+    .toInt(),
   body('newPrice')
     .isFloat({ min: 0.01 })
     .withMessage('Valid new price is required')
+    .toFloat()
 ];
 
 // User routes
@@ -48,7 +46,7 @@ router.get('/snapshots', InvestmentController.getPortfolioSnapshots);
 router.get('/validate', InvestmentController.validateInvestment);
 router.get('/product/:productId/user', InvestmentController.getUserInvestmentByProduct);
 router.get('/:id', InvestmentController.getInvestmentById);
-router.post('/:id/sell', sellInvestmentValidation, InvestmentController.sellInvestment);
+router.post('/:id/sell', InvestmentController.sellInvestment);
 
 // Admin routes
 router.use(requireAdmin);

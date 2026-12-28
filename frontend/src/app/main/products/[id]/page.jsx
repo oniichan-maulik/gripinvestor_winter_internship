@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { productsAPI, investmentsAPI } from '../../../../services/api';
 import { useAuth } from '../../../../hooks/useAuth';
+import SellButton from '../../../../components/SellButton';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 
@@ -46,17 +47,14 @@ export default function ProductDetailPage() {
     try {
       setLoading(true);
       
-      const [productResponse, statsResponse, investmentResponse] = await Promise.all([
+      const [productResponse, investmentResponse] = await Promise.all([
         productsAPI.getProduct(productId),
-        investmentsAPI.getProductInvestmentStats(productId),
         investmentsAPI.getUserInvestmentByProduct(productId)
       ]);
 
       if (productResponse.success) {
         setProduct(productResponse.data);
-      }
-      if (statsResponse.success) {
-        setProductStats(statsResponse.data);
+        setProductStats(productResponse.data.stats);
       }
       if (investmentResponse.success) {
         setUserInvestment(investmentResponse.data);
@@ -83,7 +81,7 @@ export default function ProductDetailPage() {
       return;
     }
 
-    if (amount > product.maximum_investment) {
+    if (product.maximum_investment && amount > product.maximum_investment) {
       toast.error(`Maximum investment is ${formatCurrency(product.maximum_investment)}`);
       return;
     }
@@ -121,6 +119,10 @@ export default function ProductDetailPage() {
 
   const formatPercentage = (value) => {
     return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
+  };
+
+  const getReturnColor = (value) => {
+    return value >= 0 ? 'text-success-600' : 'text-error-600';
   };
 
   const getRiskBadgeColor = (riskLevel) => {
@@ -250,7 +252,7 @@ export default function ProductDetailPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-secondary-600">Maximum Investment</span>
                     <span className="font-semibold">
-                      {formatCurrency(product.maximum_investment)}
+                      {product.maximum_investment ? formatCurrency(product.maximum_investment) : 'No limit'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -282,7 +284,7 @@ export default function ProductDetailPage() {
                       <Users className="h-8 w-8 text-primary-600" />
                     </div>
                     <p className="text-2xl font-bold text-secondary-900">
-                      {productStats.total_investors}
+                      {productStats.unique_investors}
                     </p>
                     <p className="text-sm text-secondary-600">Total Investors</p>
                   </div>
@@ -368,14 +370,13 @@ export default function ProductDetailPage() {
                     View Details
                   </Link>
                   {userInvestment.status === 'active' && (
-                    <button
-                      onClick={() => {
-                        toast.info('Sell functionality coming soon');
-                      }}
-                      className="btn-outline btn-md text-error-600 hover:bg-error-50"
-                    >
-                      Sell Investment
-                    </button>
+                    <SellButton
+                      investmentId={userInvestment.id}
+                      units={userInvestment.units}
+                      price={userInvestment.product_current_price}
+                      onSold={loadProductData}
+                      className="btn-md"
+                    />
                   )}
                 </div>
               </div>
@@ -427,7 +428,7 @@ export default function ProductDetailPage() {
                     </div>
                     <p className="text-xs text-secondary-500 mt-1">
                       Min: {formatCurrency(product.minimum_investment)} • 
-                      Max: {formatCurrency(product.maximum_investment)}
+                      Max: {product.maximum_investment ? formatCurrency(product.maximum_investment) : 'No limit'}
                     </p>
                   </div>
                   
@@ -504,7 +505,7 @@ export default function ProductDetailPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-secondary-600">Total Investors</span>
                     <span className="font-medium">
-                      {productStats.total_investors}
+                      {productStats.unique_investors}
                     </span>
                   </div>
                 )}

@@ -22,59 +22,24 @@ const logger = winston.createLogger({
 
 // Initialize OpenAI client
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'your-openai-api-key'
+  apiKey: process.env.OPENAI_API_KEY || 'your-openai-api-key',
+  // Fall back before the frontend's 10 second request timeout
+  timeout: 8000,
+  maxRetries: 0
 });
 
-class AIService {
-  /**
-   * Analyze password strength and provide suggestions
-   * @param {string} password - Password to analyze
-   * @returns {Promise<Object>} Password analysis result
-   */
-  static async analyzePasswordStrength(password) {
-    try {
-      const prompt = `
-        Analyze the following password and provide a detailed strength assessment:
-        Password: "${password}"
-        
-        Please provide:
-        1. Strength score (0-100)
-        2. Strength level (weak/medium/strong/very strong)
-        3. Specific weaknesses found
-        4. Improvement suggestions
-        5. Security recommendations
-        
-        Format the response as JSON with these exact keys:
-        {
-          "score": number,
-          "level": string,
-          "weaknesses": array of strings,
-          "suggestions": array of strings,
-          "recommendations": array of strings
-        }
-      `;
+const aiConfigured = Boolean(process.env.OPENAI_API_KEY)
+  && process.env.OPENAI_API_KEY !== 'your-openai-api-key';
 
-      const response = await openai.chat.completions.create({
-        model: 'gpt-3.5-turbo',
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 500,
-        temperature: 0.3
-      });
-
-      const analysis = JSON.parse(response.choices[0].message.content);
-      
-      // Fallback analysis if AI fails
-      if (!analysis.score) {
-        return this.fallbackPasswordAnalysis(password);
-      }
-
-      return analysis;
-    } catch (error) {
-      logger.error('Password analysis failed:', error);
-      return this.fallbackPasswordAnalysis(password);
-    }
+// Without a key nothing leaves the server; callers use their local fallback
+const createCompletion = (options) => {
+  if (!aiConfigured) {
+    throw new Error('OPENAI_API_KEY is not configured');
   }
+  return openai.chat.completions.create(options);
+};
 
+class AIService {
   /**
    * Generate product description using AI
    * @param {Object} productData - Product information
@@ -103,7 +68,7 @@ class AIService {
         Do not include any disclaimers or legal text.
       `;
 
-      const response = await openai.chat.completions.create({
+      const response = await createCompletion({
         model: 'gpt-3.5-turbo',
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 300,
@@ -147,7 +112,7 @@ class AIService {
         Format as JSON array with objects containing: productId, reason, riskAssessment, benefits
       `;
 
-      const response = await openai.chat.completions.create({
+      const response = await createCompletion({
         model: 'gpt-3.5-turbo',
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 600,
@@ -187,10 +152,11 @@ class AIService {
         4. Recommendations for improvement
         5. Market outlook considerations
         
-        Format as JSON with keys: performance, riskAnalysis, diversification, recommendations, marketOutlook
+        Format as JSON with keys: riskAnalysis, diversification, recommendations, marketOutlook.
+        recommendations is an array of strings, every other value is a plain string.
       `;
 
-      const response = await openai.chat.completions.create({
+      const response = await createCompletion({
         model: 'gpt-3.5-turbo',
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 800,
@@ -198,7 +164,14 @@ class AIService {
       });
 
       const insights = JSON.parse(response.choices[0].message.content);
-      return insights;
+      const isText = (value) => typeof value === 'string';
+      if (![insights.riskAnalysis, insights.diversification, insights.marketOutlook].every(isText)
+        || !Array.isArray(insights.recommendations) || !insights.recommendations.every(isText)) {
+        throw new Error('Unexpected portfolio insights format');
+      }
+
+      // Performance is arithmetic, so it is computed rather than generated
+      return { ...insights, performance: this.generateFallbackInsights(portfolioData).performance };
     } catch (error) {
       logger.error('Portfolio insights generation failed:', error);
       return this.generateFallbackInsights(portfolioData);
@@ -228,7 +201,7 @@ class AIService {
         Format as JSON with keys: commonErrors, frequency, rootCauses, fixes, prevention
       `;
 
-      const response = await openai.chat.completions.create({
+      const response = await createCompletion({
         model: 'gpt-3.5-turbo',
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 600,
@@ -243,14 +216,13 @@ class AIService {
     }
   }
 
-  // Fallback methods when AI service fails
-  static fallbackPasswordAnalysis(password) {
+  // Runs locally: passwords must never be sent to a third party
+  static analyzePasswordStrength(password) {
     let score = 0;
     const weaknesses = [];
     const suggestions = [];
 
     if (password.length < 8) {
-      score += 10;
       weaknesses.push('Too short');
       suggestions.push('Use at least 8 characters');
     } else if (password.length >= 12) {
@@ -258,7 +230,6 @@ class AIService {
     }
 
     if (!/[A-Z]/.test(password)) {
-      score += 10;
       weaknesses.push('No uppercase letters');
       suggestions.push('Include uppercase letters');
     } else {
@@ -266,7 +237,6 @@ class AIService {
     }
 
     if (!/[a-z]/.test(password)) {
-      score += 10;
       weaknesses.push('No lowercase letters');
       suggestions.push('Include lowercase letters');
     } else {
@@ -274,7 +244,6 @@ class AIService {
     }
 
     if (!/[0-9]/.test(password)) {
-      score += 10;
       weaknesses.push('No numbers');
       suggestions.push('Include numbers');
     } else {
@@ -282,7 +251,6 @@ class AIService {
     }
 
     if (!/[^A-Za-z0-9]/.test(password)) {
-      score += 10;
       weaknesses.push('No special characters');
       suggestions.push('Include special characters');
     } else {
@@ -327,13 +295,13 @@ class AIService {
 
   static generateFallbackInsights(portfolioData) {
     const { totalInvested, currentValue } = portfolioData;
-    const returnPercentage = ((currentValue - totalInvested) / totalInvested) * 100;
+    const returnPercentage = totalInvested > 0 ? ((currentValue - totalInvested) / totalInvested) * 100 : 0;
     
     return {
       performance: {
         totalReturn: currentValue - totalInvested,
         returnPercentage: returnPercentage.toFixed(2),
-        status: returnPercentage > 0 ? 'positive' : 'negative'
+        status: returnPercentage >= 0 ? 'positive' : 'negative'
       },
       riskAnalysis: 'Portfolio risk assessment based on current holdings',
       diversification: 'Consider diversifying across different asset classes',

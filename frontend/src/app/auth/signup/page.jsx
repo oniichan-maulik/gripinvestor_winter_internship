@@ -81,6 +81,7 @@ export default function SignupPage() {
   const getPasswordStrengthColor = (level) => {
     switch (level) {
       case 'weak': return 'bg-error-500';
+      case 'medium':
       case 'fair': return 'bg-warning-500';
       case 'good': return 'bg-warning-400';
       case 'strong': return 'bg-success-500';
@@ -107,7 +108,7 @@ export default function SignupPage() {
 
         <div className="card">
           <div className="card-content">
-            <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+            <form noValidate className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
               {/* Name Fields */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -119,6 +120,7 @@ export default function SignupPage() {
                       <User className="h-5 w-5 text-secondary-400" />
                     </div>
                     <input
+                      id="firstName"
                       {...register('firstName', {
                         required: 'First name is required',
                         minLength: {
@@ -148,6 +150,7 @@ export default function SignupPage() {
                       <User className="h-5 w-5 text-secondary-400" />
                     </div>
                     <input
+                      id="lastName"
                       {...register('lastName', {
                         required: 'Last name is required',
                         minLength: {
@@ -179,6 +182,7 @@ export default function SignupPage() {
                     <Mail className="h-5 w-5 text-secondary-400" />
                   </div>
                   <input
+                    id="email"
                     {...register('email', {
                       required: 'Email is required',
                       pattern: {
@@ -209,6 +213,7 @@ export default function SignupPage() {
                     <Phone className="h-5 w-5 text-secondary-400" />
                   </div>
                   <input
+                    id="phone"
                     {...register('phone', {
                       pattern: {
                         value: /^[\+]?[1-9][\d]{0,15}$/,
@@ -217,7 +222,7 @@ export default function SignupPage() {
                     })}
                     type="tel"
                     className="input pl-10"
-                    placeholder="+1 (555) 123-4567"
+                    placeholder="+12025550123"
                   />
                 </div>
                 {errors.phone && (
@@ -238,6 +243,7 @@ export default function SignupPage() {
                     <Calendar className="h-5 w-5 text-secondary-400" />
                   </div>
                   <input
+                    id="dateOfBirth"
                     {...register('dateOfBirth', {
                       validate: (value) => {
                         if (!value) return true;
@@ -265,6 +271,7 @@ export default function SignupPage() {
                   Risk Appetite
                 </label>
                 <select
+                  id="riskAppetite"
                   {...register('riskAppetite', {
                     required: 'Risk appetite is required'
                   })}
@@ -293,6 +300,7 @@ export default function SignupPage() {
                     <Lock className="h-5 w-5 text-secondary-400" />
                   </div>
                   <input
+                    id="password"
                     {...register('password', {
                       required: 'Password is required',
                       minLength: {
@@ -311,6 +319,7 @@ export default function SignupPage() {
                   <button
                     type="button"
                     className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    title="Toggle password visibility"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
@@ -330,7 +339,7 @@ export default function SignupPage() {
                         <span className={`font-medium ${
                           passwordStrength.level === 'strong' || passwordStrength.level === 'very strong' 
                             ? 'text-success-600' 
-                            : passwordStrength.level === 'good' || passwordStrength.level === 'fair'
+                            : ['good', 'fair', 'medium'].includes(passwordStrength.level)
                             ? 'text-warning-600'
                             : 'text-error-600'
                         }`}>
@@ -381,6 +390,7 @@ export default function SignupPage() {
                     <Lock className="h-5 w-5 text-secondary-400" />
                   </div>
                   <input
+                    id="confirmPassword"
                     {...register('confirmPassword', {
                       required: 'Please confirm your password',
                       validate: (value) => value === password || 'Passwords do not match'
@@ -392,6 +402,7 @@ export default function SignupPage() {
                   <button
                     type="button"
                     className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    title="Toggle password visibility"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   >
                     {showConfirmPassword ? (
@@ -420,14 +431,7 @@ export default function SignupPage() {
                   className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-secondary-300 rounded"
                 />
                 <label htmlFor="agreeToTerms" className="ml-2 block text-sm text-secondary-900">
-                  I agree to the{' '}
-                  <Link href="/terms" className="text-primary-600 hover:text-primary-500">
-                    Terms and Conditions
-                  </Link>{' '}
-                  and{' '}
-                  <Link href="/privacy" className="text-primary-600 hover:text-primary-500">
-                    Privacy Policy
-                  </Link>
+                  I agree to the Terms and Conditions and Privacy Policy
                 </label>
               </div>
               {errors.agreeToTerms && (

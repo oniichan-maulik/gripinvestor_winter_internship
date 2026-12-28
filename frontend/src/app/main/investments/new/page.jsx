@@ -55,7 +55,6 @@ export default function NewInvestmentPage() {
 
   const loadProducts = async () => {
     try {
-      setLoading(true);
       const response = await productsAPI.getProducts({
         ...filters,
         limit: 50
@@ -90,7 +89,7 @@ export default function NewInvestmentPage() {
       return;
     }
 
-    if (amount > selectedProduct.maximum_investment) {
+    if (selectedProduct.maximum_investment && amount > selectedProduct.maximum_investment) {
       toast.error(`Maximum investment is ${formatCurrency(selectedProduct.maximum_investment)}`);
       return;
     }
@@ -396,7 +395,7 @@ export default function NewInvestmentPage() {
                     </div>
                     <p className="text-xs text-secondary-500 mt-1">
                       Min: {formatCurrency(selectedProduct.minimum_investment)} • 
-                      Max: {formatCurrency(selectedProduct.maximum_investment)}
+                      Max: {selectedProduct.maximum_investment ? formatCurrency(selectedProduct.maximum_investment) : 'No limit'}
                     </p>
                   </div>
 

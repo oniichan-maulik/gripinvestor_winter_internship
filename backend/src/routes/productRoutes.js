@@ -34,7 +34,7 @@ const createProductValidation = [
     .isFloat({ min: 1 })
     .withMessage('Minimum investment must be at least 1'),
   body('maximumInvestment')
-    .optional()
+    .optional({ values: 'falsy' })
     .isFloat({ min: 1 })
     .withMessage('Maximum investment must be at least 1'),
   body('currentPrice')
@@ -74,7 +74,7 @@ const updateProductValidation = [
     .isFloat({ min: 1 })
     .withMessage('Minimum investment must be at least 1'),
   body('maximumInvestment')
-    .optional()
+    .optional({ values: 'falsy' })
     .isFloat({ min: 1 })
     .withMessage('Maximum investment must be at least 1'),
   body('currentPrice')

@@ -13,6 +13,7 @@ yarn-error.log*
 
 # Logs
 logs/
+!frontend/src/app/main/logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -97,9 +98,6 @@ temp/
 ehthumbs.db
 Thumbs.db
 
-# Docker
-.dockerignore
-
 # Database
 *.sqlite
 *.db
@@ -117,8 +115,7 @@ playwright/.cache/
 build/
 dist/
 
-# Package manager lock files (keep one, remove others)
-package-lock.json
+# Package manager lock files (npm's is committed)
 yarn.lock
 pnpm-lock.yaml
 

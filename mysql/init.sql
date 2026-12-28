@@ -125,15 +125,15 @@ CREATE TABLE portfolio_snapshots (
 
 -- Insert seed data
 
--- Create admin user (password: admin123)
+-- Create admin user (password: AdminPassword123!)
 INSERT INTO users (email, password_hash, first_name, last_name, is_admin, is_verified, risk_appetite) VALUES
-('admin@example.com', '$2b$10$rQZ8K9mN2pL1vX3yB6cD7eF8gH9iJ0kL1mN2oP3qR4sT5uV6wX7yZ8', 'Admin', 'User', TRUE, TRUE, 'moderate');
+('admin@example.com', '$2a$10$QeFA7bTbprIBSJ8u79Ls9OWtCLlHRjtcSX2pyrgKNpqXB9PbKljTa', 'Admin', 'User', TRUE, TRUE, 'moderate');
 
--- Create sample regular users (password: user123)
+-- Create sample regular users (password: UserPassword123!)
 INSERT INTO users (email, password_hash, first_name, last_name, is_verified, risk_appetite) VALUES
-('john.doe@example.com', '$2b$10$rQZ8K9mN2pL1vX3yB6cD7eF8gH9iJ0kL1mN2oP3qR4sT5uV6wX7yZ8', 'John', 'Doe', TRUE, 'conservative'),
-('jane.smith@example.com', '$2b$10$rQZ8K9mN2pL1vX3yB6cD7eF8gH9iJ0kL1mN2oP3qR4sT5uV6wX7yZ8', 'Jane', 'Smith', TRUE, 'aggressive'),
-('mike.wilson@example.com', '$2b$10$rQZ8K9mN2pL1vX3yB6cD7eF8gH9iJ0kL1mN2oP3qR4sT5uV6wX7yZ8', 'Mike', 'Wilson', TRUE, 'moderate');
+('john.doe@example.com', '$2a$10$XMD23KbSWFZtn/1xgMZ0kOyRMe/S4vniqwF151ZbHBPwBQOAcgem2', 'John', 'Doe', TRUE, 'conservative'),
+('jane.smith@example.com', '$2a$10$XMD23KbSWFZtn/1xgMZ0kOyRMe/S4vniqwF151ZbHBPwBQOAcgem2', 'Jane', 'Smith', TRUE, 'aggressive'),
+('mike.wilson@example.com', '$2a$10$XMD23KbSWFZtn/1xgMZ0kOyRMe/S4vniqwF151ZbHBPwBQOAcgem2', 'Mike', 'Wilson', TRUE, 'moderate');
 
 -- Insert sample investment products
 INSERT INTO investment_products (name, description, category, risk_level, expected_return, minimum_investment, maximum_investment, current_price, created_by) VALUES

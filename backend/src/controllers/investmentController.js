@@ -233,14 +233,6 @@ class InvestmentController {
   static async sellInvestment(req, res) {
     try {
       const { id } = req.params;
-      const { sellPrice } = req.body;
-
-      if (!sellPrice || sellPrice <= 0) {
-        return res.status(400).json({
-          success: false,
-          message: 'Valid sell price is required'
-        });
-      }
 
       // Get investment to verify ownership
       const investment = await InvestmentModel.getInvestmentById(parseInt(id));
@@ -267,12 +259,12 @@ class InvestmentController {
       }
 
       // Sell investment
-      const result = await InvestmentModel.sellInvestment(parseInt(id), sellPrice);
+      const result = await InvestmentModel.sellInvestment(parseInt(id));
 
       logger.info('Investment sold successfully', { 
         investmentId: id, 
         userId: req.user.id, 
-        sellPrice 
+        sellValue: result.sellValue 
       });
 
       res.json({
@@ -388,39 +380,20 @@ class InvestmentController {
         });
       }
 
-      // Get all active investments for this product
-      const query = `
-        SELECT i.*, p.current_price as old_price
-        FROM investments i
-        JOIN investment_products p ON i.product_id = p.id
-        WHERE i.product_id = ? AND i.status = 'active'
-      `;
-      
-      const { executeQuery } = require('../config/db');
-      const investments = await executeQuery(query, [productId]);
-
-      if (investments.length === 0) {
+      if (!(await ProductModel.productExists(productId))) {
         return res.status(404).json({
           success: false,
-          message: 'No active investments found for this product'
+          message: 'Product not found'
         });
       }
 
-      // Update product price
       await ProductModel.updateProduct(productId, { current_price: newPrice });
-
-      // Update investment current values
-      const updatePromises = investments.map(investment => {
-        const newCurrentValue = investment.units * newPrice;
-        return InvestmentModel.updateCurrentValue(investment.id, newCurrentValue);
-      });
-
-      await Promise.all(updatePromises);
+      const updatedInvestments = await InvestmentModel.revalueByProduct(productId, newPrice);
 
       logger.info('Investment values updated', { 
         productId, 
         newPrice, 
-        updatedInvestments: investments.length,
+        updatedInvestments,
         updatedBy: req.user.id 
       });
 
@@ -430,7 +403,7 @@ class InvestmentController {
         data: {
           productId,
           newPrice,
-          updatedInvestments: investments.length
+          updatedInvestments
         }
       });
     } catch (error) {

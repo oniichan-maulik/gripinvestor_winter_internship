@@ -45,7 +45,7 @@ export default function LoginPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="loading-spinner w-8 h-8"></div>
+        <div role="status" aria-label="Loading" className="loading-spinner w-8 h-8"></div>
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function LoginPage() {
 
         <div className="card">
           <div className="card-content">
-            <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+            <form noValidate className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
               {/* Email Field */}
               <div>
                 <label htmlFor="email" className="label">
@@ -82,6 +82,7 @@ export default function LoginPage() {
                         message: 'Invalid email address'
                       }
                     })}
+                    id="email"
                     type="email"
                     className="input pl-10"
                     placeholder="Enter your email"
@@ -112,6 +113,7 @@ export default function LoginPage() {
                         message: 'Password must be at least 8 characters'
                       }
                     })}
+                    id="password"
                     type={showPassword ? 'text' : 'password'}
                     className="input pl-10 pr-10"
                     placeholder="Enter your password"
@@ -119,6 +121,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    title="Toggle password visibility"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
@@ -201,8 +204,8 @@ export default function LoginPage() {
               Demo Credentials
             </h3>
             <div className="text-xs text-secondary-600 space-y-1">
-              <p><strong>Admin:</strong> admin@example.com / admin123</p>
-              <p><strong>User:</strong> john.doe@example.com / user123</p>
+              <p><strong>Admin:</strong> admin@example.com / AdminPassword123!</p>
+              <p><strong>User:</strong> john.doe@example.com / UserPassword123!</p>
             </div>
           </div>
         </div>

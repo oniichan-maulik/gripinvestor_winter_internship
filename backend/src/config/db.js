@@ -31,10 +31,23 @@ const dbConfig = {
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  acquireTimeout: 60000,
-  timeout: 60000,
-  reconnect: true,
-  charset: 'utf8mb4'
+  charset: 'utf8mb4',
+  // Lets MySQL 8 logins work without TLS on a local network; production needs TLS instead
+  allowPublicKeyRetrieval: process.env.NODE_ENV !== 'production',
+  ...(process.env.DB_SSL === 'true' && { ssl: { minVersion: 'TLSv1.2' } }),
+  // Return DECIMAL as numbers; as strings, amount comparisons and sums silently go wrong
+  decimalNumbers: true,
+  dateStrings: ['DATE'],
+  timezone: 'Z',
+  // Never expand objects from request bodies into SQL fragments
+  stringifyObjects: true,
+  typeCast: (field, next) => {
+    if (field.type === 'TINY' && field.length === 1) {
+      const value = field.string();
+      return value === null ? null : value === '1';
+    }
+    return next();
+  }
 };
 
 // Create connection pool
@@ -46,6 +59,8 @@ let pool;
 const initializeDatabase = async () => {
   try {
     pool = mysql.createPool(dbConfig);
+    // Keep NOW() in step with the UTC dates the driver sends
+    pool.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));
     
     // Test the connection
     const connection = await pool.getConnection();
@@ -77,10 +92,11 @@ const getPool = () => {
  */
 const executeQuery = async (query, params = []) => {
   try {
-    const [rows] = await pool.execute(query, params);
+    // query(), not execute(): MySQL 8 rejects numeric LIMIT/OFFSET placeholders in prepared statements
+    const [rows] = await pool.query(query, params);
     return rows;
   } catch (error) {
-    logger.error('Database query error:', { query, params, error: error.message });
+    logger.error('Database query error:', { query, error: error.message });
     throw error;
   }
 };

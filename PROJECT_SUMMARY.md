@@ -18,7 +18,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 - **✅ API Documentation** with detailed endpoint specifications
 
 ### 2. Frontend Implementation (100% Complete)
-- **✅ Next.js 14** with App Router and modern React patterns
+- **✅ Next.js 16** with App Router and modern React patterns
 - **✅ Responsive UI** with TailwindCSS and custom components
 - **✅ Authentication Flow** with login, registration, and password reset
 - **✅ Investment Management** with portfolio tracking and analytics
@@ -48,7 +48,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
    - JWT-based authentication
    - Role-based access control (Admin/User)
    - Email verification and password reset
-   - Password strength analysis with AI
+   - Password strength analysis
 
 2. **Investment Product Management**
    - CRUD operations for investment products
@@ -106,7 +106,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 ## 🛠️ Technology Stack
 
 ### Backend
-- **Node.js 18+** with Express.js framework
+- **Node.js 20.9+** with Express.js framework
 - **MySQL 8.0** with connection pooling
 - **Redis** container included, not used by the backend yet
 - **JWT** for authentication
@@ -116,7 +116,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 - **Docker** for containerization
 
 ### Frontend
-- **Next.js 14** with App Router
+- **Next.js 16** with App Router
 - **React 18** with modern hooks
 - **TailwindCSS** for styling
 - **Recharts** for data visualization
@@ -191,7 +191,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 
 ### Local Development
 - Docker Compose setup for easy development
-- Hot reloading for both frontend and backend
+- Hot reloading with `npm run dev`
 - Database seeding with sample data
 - Environment variable configuration
 

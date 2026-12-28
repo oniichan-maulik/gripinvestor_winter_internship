@@ -40,6 +40,11 @@ api.interceptors.response.use(
       
       switch (status) {
         case 401:
+          // A rejected login is not an expired session: show why and stay on the page
+          if (error.config.url === '/api/auth/login') {
+            toast.error(data.message);
+            break;
+          }
           // Unauthorized - clear token and redirect to login
           localStorage.removeItem('token');
           localStorage.removeItem('user');
@@ -70,7 +75,7 @@ api.interceptors.response.use(
           toast.error('Server error. Please try again later.');
           break;
         default:
-          toast.error(data.message || 'An error occurred.');
+          toast.error(data.errors?.[0]?.msg || data.message || 'An error occurred.');
       }
     } else if (error.request) {
       toast.error('Network error. Please check your connection.');
@@ -267,8 +272,8 @@ export const investmentsAPI = {
   },
 
   // Sell investment
-  sellInvestment: async (id, sellPrice) => {
-    const response = await api.post(`/api/investments/${id}/sell`, { sellPrice });
+  sellInvestment: async (id) => {
+    const response = await api.post(`/api/investments/${id}/sell`);
     return response.data;
   },
 

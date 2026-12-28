@@ -8,9 +8,33 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-jwt-secret';
 process.env.DB_HOST = 'localhost';
 process.env.DB_PORT = '3306';
-process.env.DB_NAME = 'mini_investment_platform_test';
+process.env.DB_NAME = `mini_investment_platform_test_${process.env.JEST_WORKER_ID}`;
 process.env.DB_USER = 'investment_user';
 process.env.DB_PASSWORD = 'investment_password';
+
+const fs = require('fs');
+const path = require('path');
+const mysql = require('mysql2/promise');
+const { initializeDatabase, closeDatabase } = require('../config/db');
+
+// Give each test file a fresh copy of the schema and seed data
+const resetTestDatabase = async () => {
+  const connection = await mysql.createConnection({
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    allowPublicKeyRetrieval: true,
+    multipleStatements: true
+  });
+  await connection.query(`CREATE DATABASE IF NOT EXISTS ${process.env.DB_NAME}; USE ${process.env.DB_NAME};`);
+  const [tables] = await connection.query('SHOW TABLES');
+  const drops = tables.map(row => `DROP TABLE \`${Object.values(row)[0]}\`;`).join('');
+  const schema = fs.readFileSync(path.join(__dirname, '../../../mysql/init.sql'), 'utf8')
+    .replace(/^(CREATE DATABASE|USE) .*$/gm, '');
+  await connection.query(`SET FOREIGN_KEY_CHECKS = 0;${drops}SET FOREIGN_KEY_CHECKS = 1;${schema}`);
+  await connection.end();
+};
 
 // Increase timeout for database operations
 jest.setTimeout(30000);
@@ -23,7 +47,7 @@ global.testUtils = {
     password: 'TestPassword123!',
     firstName: 'Test',
     lastName: 'User',
-    phone: '+1234567890',
+    phone: '+12025550123',
     dateOfBirth: '1990-01-01',
     riskAppetite: 'moderate',
     ...overrides
@@ -62,13 +86,7 @@ global.testUtils = {
 
 // Mock external services
 jest.mock('../services/aiService', () => ({
-  analyzePasswordStrength: jest.fn().mockResolvedValue({
-    score: 85,
-    level: 'strong',
-    weaknesses: [],
-    suggestions: ['Consider using a longer password'],
-    recommendations: ['Use a password manager']
-  }),
+  analyzePasswordStrength: jest.requireActual('../services/aiService').analyzePasswordStrength,
   generateProductDescription: jest.fn().mockResolvedValue('AI generated product description'),
   generateProductRecommendations: jest.fn().mockResolvedValue([
     {
@@ -100,7 +118,7 @@ jest.mock('../services/aiService', () => ({
 
 // Mock email service
 jest.mock('nodemailer', () => ({
-  createTransporter: jest.fn().mockReturnValue({
+  createTransport: jest.fn().mockReturnValue({
     sendMail: jest.fn().mockResolvedValue({ messageId: 'test-message-id' })
   })
 }));
@@ -110,13 +128,16 @@ const originalConsoleLog = console.log;
 const originalConsoleError = console.error;
 const originalConsoleWarn = console.warn;
 
-beforeAll(() => {
+beforeAll(async () => {
   console.log = jest.fn();
   console.error = jest.fn();
   console.warn = jest.fn();
+  await resetTestDatabase();
+  await initializeDatabase();
 });
 
-afterAll(() => {
+afterAll(async () => {
+  await closeDatabase();
   console.log = originalConsoleLog;
   console.error = originalConsoleError;
   console.warn = originalConsoleWarn;

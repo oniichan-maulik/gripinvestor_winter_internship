@@ -1,14 +1,20 @@
+'use client';
+
 /**
  * Authentication Hook
  * Manages user authentication state and operations
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { authAPI, setAuthToken, clearAuth, getStoredUser, setStoredUser } from '../services/api';
 import toast from 'react-hot-toast';
 
-export const useAuth = () => {
+const AuthContext = createContext(null);
+
+export const useAuth = () => useContext(AuthContext);
+
+export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -25,15 +31,18 @@ export const useAuth = () => {
           setAuthToken(token);
           setUser(storedUser);
           setIsAuthenticated(true);
+          setLoading(false); // show the page while the token is checked
           
           // Verify token is still valid
           try {
             await authAPI.getProfile();
           } catch (error) {
-            // Token is invalid, clear auth
-            clearAuth();
-            setUser(null);
-            setIsAuthenticated(false);
+            // Only a rejected token ends the session, not a network error
+            if (error.response?.status === 401) {
+              clearAuth();
+              setUser(null);
+              setIsAuthenticated(false);
+            }
           }
         }
       } catch (error) {
@@ -50,7 +59,6 @@ export const useAuth = () => {
   // Login function
   const login = useCallback(async (credentials) => {
     try {
-      setLoading(true);
       const response = await authAPI.login(credentials);
       
       if (response.success) {
@@ -67,15 +75,12 @@ export const useAuth = () => {
     } catch (error) {
       console.error('Login error:', error);
       return { success: false, error: error.response?.data?.message || 'Login failed' };
-    } finally {
-      setLoading(false);
     }
   }, []);
 
   // Register function
   const register = useCallback(async (userData) => {
     try {
-      setLoading(true);
       const response = await authAPI.register(userData);
       
       if (response.success) {
@@ -85,8 +90,6 @@ export const useAuth = () => {
     } catch (error) {
       console.error('Registration error:', error);
       return { success: false, error: error.response?.data?.message || 'Registration failed' };
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -102,11 +105,11 @@ export const useAuth = () => {
   // Update profile function
   const updateProfile = useCallback(async (profileData) => {
     try {
-      setLoading(true);
       const response = await authAPI.updateProfile(profileData);
       
       if (response.success) {
-        const updatedUser = response.data;
+        // The response has only the profile fields, so keep the rest (isAdmin)
+        const updatedUser = { ...getStoredUser(), ...response.data };
         setStoredUser(updatedUser);
         setUser(updatedUser);
         toast.success('Profile updated successfully!');
@@ -115,15 +118,12 @@ export const useAuth = () => {
     } catch (error) {
       console.error('Profile update error:', error);
       return { success: false, error: error.response?.data?.message || 'Profile update failed' };
-    } finally {
-      setLoading(false);
     }
   }, []);
 
   // Change password function
   const changePassword = useCallback(async (passwordData) => {
     try {
-      setLoading(true);
       const response = await authAPI.changePassword(passwordData);
       
       if (response.success) {
@@ -133,15 +133,12 @@ export const useAuth = () => {
     } catch (error) {
       console.error('Password change error:', error);
       return { success: false, error: error.response?.data?.message || 'Password change failed' };
-    } finally {
-      setLoading(false);
     }
   }, []);
 
   // Request password reset function
   const requestPasswordReset = useCallback(async (email) => {
     try {
-      setLoading(true);
       const response = await authAPI.requestPasswordReset(email);
       
       if (response.success) {
@@ -151,15 +148,12 @@ export const useAuth = () => {
     } catch (error) {
       console.error('Password reset request error:', error);
       return { success: false, error: error.response?.data?.message || 'Password reset request failed' };
-    } finally {
-      setLoading(false);
     }
   }, []);
 
   // Reset password function
   const resetPassword = useCallback(async (token, newPassword) => {
     try {
-      setLoading(true);
       const response = await authAPI.resetPassword(token, newPassword);
       
       if (response.success) {
@@ -169,15 +163,12 @@ export const useAuth = () => {
     } catch (error) {
       console.error('Password reset error:', error);
       return { success: false, error: error.response?.data?.message || 'Password reset failed' };
-    } finally {
-      setLoading(false);
     }
   }, []);
 
   // Verify email function
   const verifyEmail = useCallback(async (token) => {
     try {
-      setLoading(true);
       const response = await authAPI.verifyEmail(token);
       
       if (response.success) {
@@ -187,8 +178,6 @@ export const useAuth = () => {
     } catch (error) {
       console.error('Email verification error:', error);
       return { success: false, error: error.response?.data?.message || 'Email verification failed' };
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -234,7 +223,7 @@ export const useAuth = () => {
     return user?.riskAppetite || 'moderate';
   }, [user]);
 
-  return {
+  const value = {
     // State
     user,
     loading,
@@ -257,6 +246,8 @@ export const useAuth = () => {
     isVerified,
     getRiskAppetite,
   };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export default useAuth;

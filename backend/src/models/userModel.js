@@ -50,7 +50,8 @@ class UserModel {
     ];
 
     const result = await executeQuery(query, params);
-    return this.getUserById(result.insertId);
+    const user = await this.getUserById(result.insertId);
+    return { ...user, verification_token: verificationToken };
   }
 
   /**

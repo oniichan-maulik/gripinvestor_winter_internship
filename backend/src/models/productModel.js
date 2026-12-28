@@ -5,6 +5,9 @@
 
 const { executeQuery, executeTransaction } = require('../config/db');
 
+// ORDER BY cannot be parameterized, so only these columns may reach it
+const SORTABLE_FIELDS = ['created_at', 'name', 'expected_return', 'current_price', 'minimum_investment', 'risk_level', 'category'];
+
 class ProductModel {
   /**
    * Create a new investment product
@@ -82,9 +85,13 @@ class ProductModel {
       riskLevel,
       minPrice,
       maxPrice,
+      search,
       sortBy = 'created_at',
       sortOrder = 'DESC'
     } = options;
+
+    const orderBy = SORTABLE_FIELDS.includes(sortBy) ? sortBy : 'created_at';
+    const direction = String(sortOrder).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
     const offset = (page - 1) * limit;
     let whereConditions = ['p.is_active = TRUE'];
@@ -109,6 +116,11 @@ class ProductModel {
     if (maxPrice) {
       whereConditions.push('p.current_price <= ?');
       params.push(maxPrice);
+    }
+
+    if (search) {
+      whereConditions.push('(p.name LIKE ? OR p.description LIKE ? OR p.category LIKE ?)');
+      params.push(...Array(3).fill(`%${search}%`));
     }
 
     const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
@@ -136,7 +148,7 @@ class ProductModel {
       LEFT JOIN investments i ON p.id = i.product_id AND i.status = 'active'
       ${whereClause}
       GROUP BY p.id
-      ORDER BY p.${sortBy} ${sortOrder}
+      ORDER BY p.${orderBy} ${direction}, p.id DESC
       LIMIT ? OFFSET ?
     `;
 
@@ -172,8 +184,10 @@ class ProductModel {
     const params = [];
 
     Object.keys(updateData).forEach(key => {
-      if (allowedFields.includes(key) && updateData[key] !== undefined) {
-        updates.push(`${key} = ?`);
+      // The API sends camelCase, the columns are snake_case
+      const column = key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+      if (allowedFields.includes(column) && updateData[key] !== undefined) {
+        updates.push(`${column} = ?`);
         params.push(updateData[key]);
       }
     });
@@ -356,7 +370,7 @@ class ProductModel {
     const query = `
       SELECT 
         category,
-        COUNT(*) as product_count,
+        COUNT(DISTINCT p.id) as product_count,
         COALESCE(SUM(CASE WHEN i.status = 'active' THEN i.amount ELSE 0 END), 0) as total_invested
       FROM investment_products p
       LEFT JOIN investments i ON p.id = i.product_id

@@ -756,10 +756,6 @@
                 "value": "application/json"
               }
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sellPrice\": 30.00\n}"
-            },
             "url": {
               "raw": "{{base_url}}/api/investments/{{investment_id}}/sell",
               "host": ["{{base_url}}"],

@@ -5,18 +5,24 @@
 
 const UserModel = require('../models/userModel');
 const AIService = require('../services/aiService');
-const { generateToken, authRateLimit } = require('../middleware/authMiddleware');
+const { generateToken } = require('../middleware/authMiddleware');
 const { logger } = require('../config/db');
 const { validationResult } = require('express-validator');
 const nodemailer = require('nodemailer');
-const crypto = require('crypto');
 
-// Email configuration
-const emailTransporter = nodemailer.createTransporter({
+// Without SMTP credentials, development logs the links instead of emailing them
+const emailConfigured = Boolean(
+  process.env.EMAIL_USER
+  && process.env.EMAIL_PASSWORD
+  && process.env.EMAIL_PASSWORD !== 'your-app-password'
+);
+const logLinksOnly = !emailConfigured && process.env.NODE_ENV !== 'production';
+
+const emailTransporter = nodemailer.createTransport({
   service: 'gmail', // Change based on your email service
   auth: {
-    user: process.env.EMAIL_USER || 'your-email@gmail.com',
-    pass: process.env.EMAIL_PASSWORD || 'your-app-password'
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASSWORD
   }
 });
 
@@ -55,13 +61,13 @@ class AuthController {
         password,
         firstName,
         lastName,
-        phone,
-        dateOfBirth,
+        phone: phone || null,
+        dateOfBirth: dateOfBirth || null,
         riskAppetite
       });
 
       // Send verification email
-      await this.sendVerificationEmail(user.email, user.verification_token);
+      await AuthController.sendVerificationEmail(user.email, user.verification_token);
 
       logger.info('User registered successfully', { userId: user.id, email: user.email });
 
@@ -214,7 +220,7 @@ class AuthController {
       }
 
       // Send reset email
-      await this.sendPasswordResetEmail(email, resetToken);
+      await AuthController.sendPasswordResetEmail(email, resetToken);
 
       logger.info('Password reset requested', { email });
 
@@ -240,11 +246,20 @@ class AuthController {
     try {
       const { newPassword } = req.body;
       const { token } = req.params;
+      const errors = validationResult(req);
 
       if (!newPassword) {
         return res.status(400).json({
           success: false,
           message: 'New password is required'
+        });
+      }
+
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
         });
       }
 
@@ -282,15 +297,14 @@ class AuthController {
     try {
       const { password } = req.body;
 
-      if (!password) {
+      if (typeof password !== 'string' || !password) {
         return res.status(400).json({
           success: false,
           message: 'Password is required'
         });
       }
 
-      // Use AI service to analyze password strength
-      const analysis = await AIService.analyzePasswordStrength(password);
+      const analysis = AIService.analyzePasswordStrength(password);
 
       res.json({
         success: true,
@@ -366,8 +380,8 @@ class AuthController {
       const updatedUser = await UserModel.updateUser(req.user.id, {
         first_name: firstName,
         last_name: lastName,
-        phone,
-        date_of_birth: dateOfBirth,
+        phone: phone === '' ? null : phone,
+        date_of_birth: dateOfBirth === '' ? null : dateOfBirth,
         risk_appetite: riskAppetite
       });
 
@@ -458,6 +472,11 @@ class AuthController {
   static async sendVerificationEmail(email, token) {
     try {
       const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/verify-email/${token}`;
+
+      if (logLinksOnly) {
+        logger.warn('Email is not configured; open this link instead', { email, url: verificationUrl });
+        return;
+      }
       
       const mailOptions = {
         from: process.env.EMAIL_FROM || 'noreply@example.com',
@@ -489,6 +508,11 @@ class AuthController {
   static async sendPasswordResetEmail(email, token) {
     try {
       const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password/${token}`;
+
+      if (logLinksOnly) {
+        logger.warn('Email is not configured; open this link instead', { email, url: resetUrl });
+        return;
+      }
       
       const mailOptions = {
         from: process.env.EMAIL_FROM || 'noreply@example.com',

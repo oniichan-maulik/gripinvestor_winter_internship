@@ -70,7 +70,7 @@ describe('Database Models', () => {
         // Verify password is hashed
         const dbUser = await executeQuery('SELECT password_hash FROM users WHERE id = ?', [user.id]);
         expect(dbUser[0].password_hash).not.toBe(userData.password);
-        expect(dbUser[0].password_hash).toMatch(/^\$2b\$/);
+        expect(dbUser[0].password_hash).toMatch(/^\$2[ab]\$/);
       });
 
       it('should generate verification token', async () => {
@@ -530,7 +530,8 @@ describe('Database Models', () => {
         const createdInvestment = await InvestmentModel.createInvestment(investmentData);
         testInvestmentId = createdInvestment.id;
 
-        const result = await InvestmentModel.sellInvestment(createdInvestment.id, 55.00);
+        await executeQuery('UPDATE investment_products SET current_price = 55 WHERE id = ?', [testProductId]);
+        const result = await InvestmentModel.sellInvestment(createdInvestment.id);
         expect(result).toBeDefined();
         expect(result.sellValue).toBe(550.00); // 10 units * 55
         expect(result.gainLoss).toBe(50.00); // 550 - 500

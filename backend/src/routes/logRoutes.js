@@ -4,7 +4,7 @@
  */
 
 const express = require('express');
-const { query } = require('express-validator');
+const { query, validationResult } = require('express-validator');
 const LogController = require('../controllers/logController');
 const { authenticateToken } = require('../middleware/authMiddleware');
 
@@ -58,7 +58,16 @@ const logQueryValidation = [
   query('sortOrder')
     .optional()
     .isIn(['ASC', 'DESC'])
-    .withMessage('Sort order must be ASC or DESC')
+    .withMessage('Sort order must be ASC or DESC'),
+  (req, res, next) => {
+    const errors = validationResult(req);
+    if (errors.isEmpty()) return next();
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: errors.array()
+    });
+  }
 ];
 
 // Transaction logs routes

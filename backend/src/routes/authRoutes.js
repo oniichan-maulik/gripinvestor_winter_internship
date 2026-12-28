@@ -10,7 +10,8 @@ const {
   authenticateToken, 
   verifyEmailToken, 
   verifyResetToken, 
-  authRateLimit 
+  authRateLimit,
+  loginRateLimit
 } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -35,11 +36,11 @@ const registerValidation = [
     .isLength({ min: 2, max: 50 })
     .withMessage('Last name must be between 2 and 50 characters'),
   body('phone')
-    .optional()
+    .optional({ values: 'falsy' })
     .isMobilePhone()
     .withMessage('Valid phone number is required'),
   body('dateOfBirth')
-    .optional()
+    .optional({ values: 'falsy' })
     .isISO8601()
     .withMessage('Valid date of birth is required'),
   body('riskAppetite')
@@ -70,11 +71,11 @@ const updateProfileValidation = [
     .isLength({ min: 2, max: 50 })
     .withMessage('Last name must be between 2 and 50 characters'),
   body('phone')
-    .optional()
+    .optional({ values: 'falsy' })
     .isMobilePhone()
     .withMessage('Valid phone number is required'),
   body('dateOfBirth')
-    .optional()
+    .optional({ values: 'falsy' })
     .isISO8601()
     .withMessage('Valid date of birth is required'),
   body('riskAppetite')
@@ -83,10 +84,7 @@ const updateProfileValidation = [
     .withMessage('Risk appetite must be conservative, moderate, or aggressive')
 ];
 
-const changePasswordValidation = [
-  body('currentPassword')
-    .notEmpty()
-    .withMessage('Current password is required'),
+const newPasswordValidation = [
   body('newPassword')
     .isLength({ min: 8 })
     .withMessage('New password must be at least 8 characters long')
@@ -94,11 +92,18 @@ const changePasswordValidation = [
     .withMessage('New password must contain at least one uppercase letter, one lowercase letter, one number, and one special character')
 ];
 
+const changePasswordValidation = [
+  body('currentPassword')
+    .notEmpty()
+    .withMessage('Current password is required'),
+  ...newPasswordValidation
+];
+
 // Public routes
 router.post('/register', authRateLimit, registerValidation, AuthController.register);
-router.post('/login', authRateLimit, loginValidation, AuthController.login);
+router.post('/login', loginRateLimit, loginValidation, AuthController.login);
 router.post('/request-password-reset', authRateLimit, AuthController.requestPasswordReset);
-router.post('/reset-password/:token', verifyResetToken, AuthController.resetPassword);
+router.post('/reset-password/:token', verifyResetToken, newPasswordValidation, AuthController.resetPassword);
 router.get('/verify-email/:token', verifyEmailToken, AuthController.verifyEmail);
 
 // Password strength analysis (public)

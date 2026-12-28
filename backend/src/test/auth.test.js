@@ -5,21 +5,12 @@
 
 const request = require('supertest');
 const app = require('../app');
-const { initializeDatabase, closeDatabase } = require('../config/db');
-const UserModel = require('../models/userModel');
+const { executeQuery } = require('../config/db');
 
 describe('Authentication API', () => {
-  beforeAll(async () => {
-    await initializeDatabase();
-  });
-
-  afterAll(async () => {
-    await closeDatabase();
-  });
-
   beforeEach(async () => {
     // Clean up test data
-    await UserModel.deleteUser(999999); // Clean up any test users
+    await executeQuery('DELETE FROM users WHERE is_admin = FALSE');
   });
 
   describe('POST /api/auth/register', () => {
@@ -29,7 +20,7 @@ describe('Authentication API', () => {
         password: 'TestPassword123!',
         firstName: 'Test',
         lastName: 'User',
-        phone: '+1234567890',
+        phone: '+12025550123',
         dateOfBirth: '1990-01-01',
         riskAppetite: 'moderate'
       };
@@ -117,6 +108,7 @@ describe('Authentication API', () => {
       await request(app)
         .post('/api/auth/register')
         .send(userData);
+      await executeQuery('UPDATE users SET is_verified = TRUE WHERE email = ?', [userData.email]);
     });
 
     it('should login successfully with valid credentials', async () => {
@@ -166,6 +158,49 @@ describe('Authentication API', () => {
     });
   });
 
+  describe('Email verification and password reset', () => {
+    const user = {
+      email: 'flow@example.com',
+      password: 'TestPassword123!',
+      firstName: 'Flow',
+      lastName: 'Test',
+      phone: '',
+      dateOfBirth: ''
+    };
+
+    it('should block login until verified, then reset the password by token', async () => {
+      await request(app).post('/api/auth/register').send(user).expect(201);
+      await request(app).post('/api/auth/login').send(user).expect(401);
+
+      const [{ verification_token: verifyToken }] = await executeQuery(
+        'SELECT verification_token FROM users WHERE email = ?', [user.email]
+      );
+      await request(app).get(`/api/auth/verify-email/${verifyToken}`).expect(200);
+      await request(app).post('/api/auth/login').send(user).expect(200);
+
+      await request(app).post('/api/auth/request-password-reset').send({ email: user.email }).expect(200);
+      const [{ reset_token: resetToken }] = await executeQuery(
+        'SELECT reset_token FROM users WHERE email = ?', [user.email]
+      );
+      await request(app).post(`/api/auth/reset-password/${resetToken}`).send({ newPassword: 'weak' }).expect(400);
+      await request(app).post(`/api/auth/reset-password/${resetToken}`).send({ newPassword: 'NewPassword123!' }).expect(200);
+      await request(app).post('/api/auth/login').send({ ...user, password: 'NewPassword123!' }).expect(200);
+    });
+
+    it('should not store credentials in the transaction logs', async () => {
+      await request(app).post('/api/auth/login')
+        .send({ email: 'admin@example.com', password: 'AdminPassword123!' }).expect(200);
+      await testUtils.wait(200); // the log row is written after the response
+
+      const [log] = await executeQuery(
+        "SELECT request_body, response_body FROM transaction_logs WHERE endpoint = '/api/auth/login' ORDER BY id DESC LIMIT 1"
+      );
+      expect(log.request_body).toContain('[REDACTED]');
+      expect(log.request_body).not.toContain('AdminPassword123!');
+      expect(JSON.parse(log.response_body).data.token).toBe('[REDACTED]');
+    });
+  });
+
   describe('POST /api/auth/analyze-password-strength', () => {
     it('should analyze password strength successfully', async () => {
       const passwordData = {
@@ -209,6 +244,7 @@ describe('Authentication API', () => {
       await request(app)
         .post('/api/auth/register')
         .send(userData);
+      await executeQuery('UPDATE users SET is_verified = TRUE WHERE email = ?', [userData.email]);
 
       const loginResponse = await request(app)
         .post('/api/auth/login')
@@ -267,6 +303,7 @@ describe('Authentication API', () => {
       await request(app)
         .post('/api/auth/register')
         .send(userData);
+      await executeQuery('UPDATE users SET is_verified = TRUE WHERE email = ?', [userData.email]);
 
       const loginResponse = await request(app)
         .post('/api/auth/login')
@@ -282,7 +319,7 @@ describe('Authentication API', () => {
       const updateData = {
         firstName: 'Updated',
         lastName: 'Name',
-        phone: '+1234567890',
+        phone: '+12025550123',
         riskAppetite: 'aggressive'
       };
 
@@ -329,6 +366,7 @@ describe('Authentication API', () => {
       await request(app)
         .post('/api/auth/register')
         .send(userData);
+      await executeQuery('UPDATE users SET is_verified = TRUE WHERE email = ?', [userData.email]);
 
       const loginResponse = await request(app)
         .post('/api/auth/login')
@@ -401,6 +439,7 @@ describe('Authentication API', () => {
       await request(app)
         .post('/api/auth/register')
         .send(userData);
+      await executeQuery('UPDATE users SET is_verified = TRUE WHERE email = ?', [userData.email]);
     });
 
     it('should request password reset successfully', async () => {

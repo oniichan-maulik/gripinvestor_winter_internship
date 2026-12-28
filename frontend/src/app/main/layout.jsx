@@ -17,7 +17,6 @@ import {
   Search
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { Toaster } from 'react-hot-toast';
 
 const navigation = [
   { name: 'Dashboard', href: '/main/dashboard', icon: Home },
@@ -34,7 +33,7 @@ const adminNavigation = [
 export default function MainLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const { user, logout, isAdmin } = useAuth();
+  const { user, loading, logout, isAdmin } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -42,6 +41,12 @@ export default function MainLayout({ children }) {
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace('/auth/login');
+    }
+  }, [loading, user, router]);
 
   const handleLogout = () => {
     logout();
@@ -57,7 +62,7 @@ export default function MainLayout({ children }) {
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="loading-spinner w-8 h-8"></div>
+        <div role="status" aria-label="Loading" className="loading-spinner w-8 h-8"></div>
       </div>
     );
   }
@@ -243,33 +248,6 @@ export default function MainLayout({ children }) {
           </div>
         </main>
       </div>
-
-      {/* Toast notifications */}
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 4000,
-          style: {
-            background: '#fff',
-            color: '#374151',
-            border: '1px solid #e5e7eb',
-            borderRadius: '8px',
-            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-          },
-          success: {
-            iconTheme: {
-              primary: '#10b981',
-              secondary: '#fff',
-            },
-          },
-          error: {
-            iconTheme: {
-              primary: '#ef4444',
-              secondary: '#fff',
-            },
-          },
-        }}
-      />
     </div>
   );
 }

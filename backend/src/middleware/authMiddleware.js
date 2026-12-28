@@ -3,9 +3,22 @@
  * Handles JWT token verification and user authentication
  */
 
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const UserModel = require('../models/userModel');
 const { logger } = require('../config/db');
+
+// Placeholder values are published in this repo, so anyone could sign admin tokens with them
+const configuredSecret = process.env.JWT_SECRET;
+const hasSecret = Boolean(configuredSecret) && !configuredSecret.startsWith('your-');
+if (!hasSecret && process.env.NODE_ENV === 'production') {
+  throw new Error('JWT_SECRET must be set to a private random value in production');
+}
+if (!hasSecret) {
+  logger.warn('JWT_SECRET is not set; using a random one, so restarting signs everyone out');
+}
+const JWT_SECRET = hasSecret ? configuredSecret : crypto.randomBytes(32).toString('hex');
 
 /**
  * Verify JWT token and authenticate user
@@ -26,7 +39,7 @@ const authenticateToken = async (req, res, next) => {
     }
 
     // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production');
+    const decoded = jwt.verify(token, JWT_SECRET);
     
     // Get user from database
     const user = await UserModel.getUserById(decoded.userId);
@@ -100,7 +113,7 @@ const optionalAuth = async (req, res, next) => {
     const token = authHeader && authHeader.split(' ')[1];
 
     if (token) {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production');
+      const decoded = jwt.verify(token, JWT_SECRET);
       const user = await UserModel.getUserById(decoded.userId);
       
       if (user && user.is_verified) {
@@ -129,7 +142,7 @@ const generateToken = (user) => {
 
   return jwt.sign(
     payload,
-    process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production',
+    JWT_SECRET,
     {
       expiresIn: process.env.JWT_EXPIRES_IN || '24h',
       issuer: 'mini-investment-platform',
@@ -219,42 +232,23 @@ const verifyResetToken = async (req, res, next) => {
   }
 };
 
-/**
- * Rate limiting for authentication endpoints
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @param {Function} next - Next middleware function
- */
-const authRateLimit = (req, res, next) => {
-  // This would typically use a rate limiting library like express-rate-limit
-  // For now, we'll implement a simple check
-  const clientIP = req.ip || req.connection.remoteAddress;
-  const now = Date.now();
-  
-  // Simple in-memory rate limiting (in production, use Redis)
-  if (!global.authAttempts) {
-    global.authAttempts = new Map();
+const authLimitOptions = {
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: parseInt(process.env.RATE_LIMIT_AUTH_MAX_REQUESTS, 10) || 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: {
+    success: false,
+    message: 'Too many authentication attempts. Please try again later.'
   }
-  
-  const attempts = global.authAttempts.get(clientIP) || { count: 0, resetTime: now + 900000 }; // 15 minutes
-  
-  if (now > attempts.resetTime) {
-    attempts.count = 0;
-    attempts.resetTime = now + 900000;
-  }
-  
-  if (attempts.count >= 5) { // 5 attempts per 15 minutes
-    return res.status(429).json({
-      success: false,
-      message: 'Too many authentication attempts. Please try again later.'
-    });
-  }
-  
-  attempts.count++;
-  global.authAttempts.set(clientIP, attempts);
-  
-  next();
 };
+
+// Registration and password reset requests: every attempt counts
+const authRateLimit = rateLimit(authLimitOptions);
+
+// Login: only failed attempts count
+const loginRateLimit = rateLimit({ ...authLimitOptions, skipSuccessfulRequests: true });
 
 module.exports = {
   authenticateToken,
@@ -263,5 +257,6 @@ module.exports = {
   generateToken,
   verifyEmailToken,
   verifyResetToken,
-  authRateLimit
+  authRateLimit,
+  loginRateLimit
 };

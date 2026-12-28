@@ -27,7 +27,7 @@ describe('Investment Controller', () => {
     // Create test admin
     const adminQuery = `
       INSERT INTO users (email, password_hash, first_name, last_name, is_admin, is_verified, risk_appetite)
-      VALUES ('admin@example.com', '$2b$10$test', 'Admin', 'User', TRUE, TRUE, 'moderate')
+      VALUES ('testadmin@example.com', '$2b$10$test', 'Admin', 'User', TRUE, TRUE, 'moderate')
     `;
     const adminResult = await executeQuery(adminQuery);
     const adminId = adminResult.insertId;
@@ -48,7 +48,7 @@ describe('Investment Controller', () => {
     );
 
     adminToken = jwt.sign(
-      { userId: adminId, email: 'admin@example.com', isAdmin: true },
+      { userId: adminId, email: 'testadmin@example.com', isAdmin: true },
       process.env.JWT_SECRET || 'test-secret',
       { expiresIn: '1h' }
     );
@@ -234,9 +234,13 @@ describe('Investment Controller', () => {
   });
 
   describe('POST /api/investments/:id/sell', () => {
-    it('should sell investment successfully', async () => {
+    it('should sell at the product price, ignoring a price sent by the client', async () => {
+      const [{ units, current_price: price }] = await executeQuery(
+        'SELECT i.units, p.current_price FROM investments i JOIN investment_products p ON p.id = i.product_id WHERE i.id = ?',
+        [investmentId]
+      );
       const sellData = {
-        sellPrice: 55.00
+        sellPrice: 1000000
       };
 
       const response = await request(app)
@@ -246,19 +250,14 @@ describe('Investment Controller', () => {
         .expect(200);
 
       expect(response.body.success).toBe(true);
-      expect(response.body.data.sellValue).toBeDefined();
+      expect(response.body.data.sellValue).toBeCloseTo(units * price, 2);
       expect(response.body.data.gainLoss).toBeDefined();
     });
 
     it('should fail to sell non-existent investment', async () => {
-      const sellData = {
-        sellPrice: 55.00
-      };
-
       const response = await request(app)
         .post('/api/investments/99999/sell')
         .set('Authorization', `Bearer ${authToken}`)
-        .send(sellData)
         .expect(404);
 
       expect(response.body.success).toBe(false);
@@ -326,6 +325,27 @@ describe('Investment Controller', () => {
 
         expect(response.body.success).toBe(true);
         expect(response.body.data.newPrice).toBe(60.00);
+      });
+
+      it('should revalue holdings when an admin changes the product price', async () => {
+        const created = await request(app)
+          .post('/api/investments')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({ productId: String(productId), amount: '600' })
+          .expect(201);
+        expect(created.body.data.units).toBe(10);
+
+        await request(app)
+          .put(`/api/products/${productId}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ currentPrice: 90 })
+          .expect(200);
+
+        const holding = await request(app)
+          .get(`/api/investments/${created.body.data.id}`)
+          .set('Authorization', `Bearer ${authToken}`)
+          .expect(200);
+        expect(holding.body.data.current_value).toBe(900);
       });
     });
   });

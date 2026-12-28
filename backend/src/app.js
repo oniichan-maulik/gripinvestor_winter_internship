@@ -29,7 +29,7 @@ const {
 } = require('./middleware/loggerMiddleware');
 
 // Import database
-const { initializeDatabase, healthCheck } = require('./config/db');
+const { healthCheck } = require('./config/db');
 
 const app = express();
 
@@ -60,7 +60,8 @@ app.use(cors({
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS, 10) || 1000, // a single page load makes several requests
+  skip: () => process.env.NODE_ENV === 'test',
   message: {
     success: false,
     message: 'Too many requests from this IP, please try again later.'
@@ -71,19 +72,9 @@ const limiter = rateLimit({
 
 app.use(limiter);
 
-// Stricter rate limiting for auth endpoints
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // limit each IP to 5 requests per windowMs
-  message: {
-    success: false,
-    message: 'Too many authentication attempts, please try again later.'
-  }
-});
-
 // Body parsing middleware
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
 // Compression middleware
 app.use(compression());
@@ -129,7 +120,7 @@ app.get('/health', async (req, res) => {
 });
 
 // API routes
-app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/investments', investmentRoutes);
 app.use('/api/logs', logRoutes);
@@ -174,20 +165,9 @@ app.use((err, req, res, next) => {
   
   res.status(err.status || 500).json({
     success: false,
-    message: err.message || 'Internal server error',
+    message: (isDevelopment || err.status < 500) && err.message ? err.message : 'Internal server error',
     ...(isDevelopment && { stack: err.stack })
   });
-});
-
-// Graceful shutdown handling
-process.on('SIGTERM', () => {
-  console.log('SIGTERM received, shutting down gracefully');
-  process.exit(0);
-});
-
-process.on('SIGINT', () => {
-  console.log('SIGINT received, shutting down gracefully');
-  process.exit(0);
 });
 
 // Handle uncaught exceptions

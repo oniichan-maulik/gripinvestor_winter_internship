@@ -2,16 +2,14 @@ import '@testing-library/jest-dom';
 
 // Mock Next.js router
 jest.mock('next/navigation', () => ({
-  useRouter() {
-    return {
-      push: jest.fn(),
-      replace: jest.fn(),
-      prefetch: jest.fn(),
-      back: jest.fn(),
-      forward: jest.fn(),
-      refresh: jest.fn(),
-    };
-  },
+  useRouter: jest.fn(() => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    prefetch: jest.fn(),
+    back: jest.fn(),
+    forward: jest.fn(),
+    refresh: jest.fn(),
+  })),
   useSearchParams() {
     return new URLSearchParams();
   },
@@ -104,43 +102,6 @@ jest.mock('recharts', () => ({
   Legend: () => <div data-testid="legend" />,
   BarChart: ({ children }) => <div data-testid="bar-chart">{children}</div>,
   Bar: () => <div data-testid="bar" />,
-}));
-
-// Mock framer-motion
-jest.mock('framer-motion', () => ({
-  motion: {
-    div: 'div',
-    button: 'button',
-    span: 'span',
-    p: 'p',
-    h1: 'h1',
-    h2: 'h2',
-    h3: 'h3',
-    h4: 'h4',
-    h5: 'h5',
-    h6: 'h6',
-  },
-  AnimatePresence: ({ children }) => children,
-}));
-
-// Mock react-query
-jest.mock('react-query', () => ({
-  useQuery: jest.fn(),
-  useMutation: jest.fn(),
-  QueryClient: jest.fn(),
-  QueryClientProvider: ({ children }) => children,
-}));
-
-// Mock react-hook-form
-jest.mock('react-hook-form', () => ({
-  useForm: () => ({
-    register: jest.fn(),
-    handleSubmit: jest.fn((fn) => fn),
-    formState: { errors: {} },
-    watch: jest.fn(),
-    setValue: jest.fn(),
-    reset: jest.fn(),
-  }),
 }));
 
 // Global test utilities

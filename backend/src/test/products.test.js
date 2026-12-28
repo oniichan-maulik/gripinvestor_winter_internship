@@ -5,20 +5,12 @@
 
 const request = require('supertest');
 const app = require('../app');
-const { initializeDatabase, closeDatabase } = require('../config/db');
+const { executeQuery } = require('../config/db');
 const ProductModel = require('../models/productModel');
 
 describe('Products API', () => {
   let adminToken;
   let userToken;
-
-  beforeAll(async () => {
-    await initializeDatabase();
-  });
-
-  afterAll(async () => {
-    await closeDatabase();
-  });
 
   beforeEach(async () => {
     // Login as admin
@@ -26,7 +18,7 @@ describe('Products API', () => {
       .post('/api/auth/login')
       .send({
         email: 'admin@example.com',
-        password: 'admin123'
+        password: 'AdminPassword123!'
       });
     adminToken = adminLogin.body.data.token;
 
@@ -41,6 +33,7 @@ describe('Products API', () => {
     await request(app)
       .post('/api/auth/register')
       .send(userData);
+    await executeQuery('UPDATE users SET is_verified = TRUE WHERE email = ?', [userData.email]);
 
     const userLogin = await request(app)
       .post('/api/auth/login')
@@ -93,6 +86,21 @@ describe('Products API', () => {
       if (response.body.data.products.length > 0) {
         expect(response.body.data.products[0].risk_level).toBe('low');
       }
+    });
+
+    it('should combine search with other filters', async () => {
+      const response = await request(app)
+        .get('/api/products?search=fund&riskLevel=low')
+        .expect(200);
+
+      expect(response.body.data.products.every(product => product.risk_level === 'low')).toBe(true);
+    });
+
+    it('should ignore an injected sort column', async () => {
+      await request(app)
+        .get('/api/products')
+        .query({ sortBy: 'id, (SELECT SLEEP(5))', sortOrder: 'DESC, 1' })
+        .expect(200);
     });
 
     it('should search products', async () => {

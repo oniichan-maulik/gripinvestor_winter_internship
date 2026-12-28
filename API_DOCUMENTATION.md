@@ -738,16 +738,9 @@ Validate investment parameters before creating.
 
 **POST** `/investments/:id/sell`
 
-Sell an investment.
+Sell an investment at the product's current price.
 
 **Headers:** `Authorization: Bearer <token>`
-
-**Request Body:**
-```json
-{
-  "sellPrice": 160.00
-}
-```
 
 ### Get Product Investment Stats (Admin Only)
 

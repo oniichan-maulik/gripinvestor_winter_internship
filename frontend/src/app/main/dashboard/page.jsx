@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { 
   TrendingUp, 
@@ -15,15 +16,17 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { investmentsAPI, productsAPI } from '../../../services/api';
-import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+
+const AllocationChart = dynamic(() => import('../../../components/PortfolioChart').then((m) => m.AllocationChart), { ssr: false });
+const PerformanceChart = dynamic(() => import('../../../components/PortfolioChart').then((m) => m.PerformanceChart), { ssr: false });
 
 export default function DashboardPage() {
   const [portfolioSummary, setPortfolioSummary] = useState(null);
   const [portfolioInsights, setPortfolioInsights] = useState(null);
   const [recentInvestments, setRecentInvestments] = useState([]);
-  const [recommendedProducts, setRecommendedProducts] = useState([]);
+  const [recommendedProducts, setRecommendedProducts] = useState(null);
   const [portfolioSnapshots, setPortfolioSnapshots] = useState([]);
   const [loading, setLoading] = useState(true);
   const { user, isAdmin } = useAuth();
@@ -37,32 +40,26 @@ export default function DashboardPage() {
     try {
       setLoading(true);
       
-      // Load portfolio summary
-      const summaryResponse = await investmentsAPI.getPortfolioSummary();
+      // AI results can be slow, so they fill in later; the API client reports their errors
+      investmentsAPI.getPortfolioInsights()
+        .then((response) => setPortfolioInsights(response.data.insights))
+        .catch(() => {});
+      productsAPI.getRecommendations(3)
+        .then((response) => setRecommendedProducts(response.data.recommendations))
+        .catch(() => setRecommendedProducts([]));
+
+      const [summaryResponse, investmentsResponse, snapshotsResponse] = await Promise.all([
+        investmentsAPI.getPortfolioSummary(),
+        investmentsAPI.getInvestments({ limit: 5 }),
+        investmentsAPI.getPortfolioSnapshots(30)
+      ]);
+
       if (summaryResponse.success) {
-        setPortfolioSummary(summaryResponse.data.summary);
+        setPortfolioSummary({ ...summaryResponse.data.summary, breakdown: summaryResponse.data.breakdown });
       }
-
-      // Load portfolio insights
-      const insightsResponse = await investmentsAPI.getPortfolioInsights();
-      if (insightsResponse.success) {
-        setPortfolioInsights(insightsResponse.data.insights);
-      }
-
-      // Load recent investments
-      const investmentsResponse = await investmentsAPI.getInvestments({ limit: 5 });
       if (investmentsResponse.success) {
         setRecentInvestments(investmentsResponse.data.investments);
       }
-
-      // Load recommended products
-      const recommendationsResponse = await productsAPI.getRecommendations(3);
-      if (recommendationsResponse.success) {
-        setRecommendedProducts(recommendationsResponse.data.recommendations);
-      }
-
-      // Load portfolio snapshots for chart
-      const snapshotsResponse = await investmentsAPI.getPortfolioSnapshots(30);
       if (snapshotsResponse.success) {
         setPortfolioSnapshots(snapshotsResponse.data);
       }
@@ -113,25 +110,6 @@ export default function DashboardPage() {
       </div>
     );
   }
-
-  // Prepare data for pie chart
-  const pieChartData = portfolioSummary?.breakdown?.byCategory?.map(item => ({
-    name: item.category,
-    value: item.total_invested,
-    color: getCategoryColor(item.category)
-  })) || [];
-
-  const getCategoryColor = (category) => {
-    const colors = {
-      'stocks': '#3b82f6',
-      'bonds': '#10b981',
-      'mutual_funds': '#f59e0b',
-      'etfs': '#8b5cf6',
-      'real_estate': '#ef4444',
-      'commodities': '#06b6d4'
-    };
-    return colors[category] || '#6b7280';
-  };
 
   return (
     <div className="space-y-6">
@@ -240,27 +218,7 @@ export default function DashboardPage() {
           </div>
           <div className="card-content">
             <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={portfolioSnapshots}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis 
-                    dataKey="snapshot_date" 
-                    tickFormatter={(value) => new Date(value).toLocaleDateString()}
-                  />
-                  <YAxis tickFormatter={(value) => `$${value.toLocaleString()}`} />
-                  <Tooltip 
-                    formatter={(value) => [formatCurrency(value), 'Portfolio Value']}
-                    labelFormatter={(value) => new Date(value).toLocaleDateString()}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="current_value" 
-                    stroke="#3b82f6" 
-                    strokeWidth={2}
-                    dot={{ fill: '#3b82f6', strokeWidth: 2, r: 4 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <PerformanceChart snapshots={portfolioSnapshots} />
             </div>
           </div>
         </div>
@@ -273,25 +231,7 @@ export default function DashboardPage() {
           </div>
           <div className="card-content">
             <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <RechartsPieChart>
-                  <Pie
-                    data={pieChartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={100}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {pieChartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value) => [formatCurrency(value), 'Amount']} />
-                  <Legend />
-                </RechartsPieChart>
-              </ResponsiveContainer>
+              <AllocationChart byCategory={portfolioSummary?.breakdown?.byCategory} />
             </div>
           </div>
         </div>
@@ -400,7 +340,7 @@ export default function DashboardPage() {
           </div>
           <div className="card-content">
             <div className="space-y-4">
-              {recommendedProducts.length > 0 ? (
+              {recommendedProducts?.length > 0 ? (
                 recommendedProducts.map((recommendation, index) => (
                   <div key={index} className="p-3 bg-secondary-50 rounded-lg">
                     <div className="flex items-start justify-between">
@@ -427,7 +367,7 @@ export default function DashboardPage() {
               ) : (
                 <div className="text-center py-8">
                   <PieChart className="h-12 w-12 text-secondary-400 mx-auto mb-4" />
-                  <p className="text-secondary-600">No recommendations available</p>
+                  <p className="text-secondary-600">{recommendedProducts ? 'No recommendations available' : 'Loading recommendations...'}</p>
                 </div>
               )}
             </div>

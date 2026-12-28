@@ -157,7 +157,7 @@ describe('LoginPage', () => {
     fireEvent.click(submitButton);
 
     // Should show loading state
-    expect(screen.getByText(/signing in/i)).toBeInTheDocument();
+    expect(await screen.findByText(/signing in/i)).toBeInTheDocument();
     expect(submitButton).toBeDisabled();
 
     await waitFor(() => {

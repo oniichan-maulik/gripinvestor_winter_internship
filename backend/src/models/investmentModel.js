@@ -5,6 +5,9 @@
 
 const { executeQuery, executeTransaction } = require('../config/db');
 
+// ORDER BY cannot be parameterized, so only these columns may reach it
+const SORTABLE_FIELDS = ['investment_date', 'amount', 'units', 'purchase_price', 'current_value', 'status', 'created_at'];
+
 class InvestmentModel {
   /**
    * Create a new investment
@@ -50,6 +53,9 @@ class InvestmentModel {
         p.category as product_category,
         p.risk_level as product_risk_level,
         p.expected_return as product_expected_return,
+        p.current_price as current_product_price,
+        (i.current_value - i.amount) as gain_loss,
+        ((i.current_value - i.amount) / i.amount * 100) as gain_loss_percentage,
         u.first_name as user_first_name,
         u.last_name as user_last_name
       FROM investments i
@@ -77,6 +83,9 @@ class InvestmentModel {
       sortBy = 'investment_date',
       sortOrder = 'DESC'
     } = options;
+
+    const orderBy = SORTABLE_FIELDS.includes(sortBy) ? sortBy : 'investment_date';
+    const direction = String(sortOrder).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
     const offset = (page - 1) * limit;
     let whereConditions = ['i.user_id = ?'];
@@ -118,7 +127,7 @@ class InvestmentModel {
       FROM investments i
       JOIN investment_products p ON i.product_id = p.id
       ${whereClause}
-      ORDER BY i.${sortBy} ${sortOrder}
+      ORDER BY i.${orderBy} ${direction}, i.id DESC
       LIMIT ? OFFSET ?
     `;
 
@@ -268,16 +277,29 @@ class InvestmentModel {
   }
 
   /**
-   * Sell investment
+   * Revalue all active investments in a product at a new unit price
+   * @param {number} productId - Product ID
+   * @param {number} price - New price per unit
+   * @returns {Promise<number>} Number of investments revalued
+   */
+  static async revalueByProduct(productId, price) {
+    const query = "UPDATE investments SET current_value = units * ? WHERE product_id = ? AND status = 'active'";
+    const result = await executeQuery(query, [Number(price), productId]);
+    return result.affectedRows;
+  }
+
+  /**
+   * Sell investment at the product's current price
    * @param {number} investmentId - Investment ID
-   * @param {number} sellPrice - Sell price per unit
    * @returns {Promise<Object>} Updated investment
    */
-  static async sellInvestment(investmentId, sellPrice) {
+  static async sellInvestment(investmentId) {
     return executeTransaction(async (connection) => {
       // Get investment details
       const [investments] = await connection.execute(
-        'SELECT * FROM investments WHERE id = ? AND status = "active"',
+        `SELECT i.*, p.current_price FROM investments i
+         JOIN investment_products p ON p.id = i.product_id
+         WHERE i.id = ? AND i.status = "active" FOR UPDATE`,
         [investmentId]
       );
 
@@ -285,13 +307,13 @@ class InvestmentModel {
         throw new Error('Investment not found or already sold');
       }
 
-      const investment = investments[0];
-      const sellValue = investment.units * sellPrice;
+      const { current_price: price, ...investment } = investments[0];
+      const sellValue = investment.units * price;
 
       // Update investment status
       await connection.execute(
-        'UPDATE investments SET status = "sold", sold_date = NOW() WHERE id = ?',
-        [investmentId]
+        'UPDATE investments SET status = "sold", sold_date = NOW(), current_value = ? WHERE id = ?',
+        [sellValue, investmentId]
       );
 
       // Create portfolio snapshot
@@ -489,31 +511,26 @@ class InvestmentModel {
    * @returns {Promise<Object|null>} User investment for the product
    */
   static async getUserInvestmentByProduct(userId, productId) {
-    try {
-      const query = `
-        SELECT 
-          i.*,
-          p.name as product_name,
-          p.category as product_category,
-          p.risk_level as product_risk_level,
-          p.current_price as product_current_price,
-          (i.units * p.current_price) as current_value,
-          ((i.units * p.current_price) - i.amount) as gain_loss,
-          (((i.units * p.current_price) - i.amount) / i.amount * 100) as gain_loss_percentage
-        FROM investments i
-        JOIN investment_products p ON i.product_id = p.id
-        WHERE i.user_id = ? AND i.product_id = ? AND i.status = 'active'
-        ORDER BY i.investment_date DESC
-        LIMIT 1
-      `;
-      
-      const investments = await executeQuery(query, [userId, productId]);
-      
-      return investments.length > 0 ? investments[0] : null;
-    } catch (error) {
-      logger.error('Error getting user investment by product:', error);
-      throw error;
-    }
+    const query = `
+      SELECT 
+        i.*,
+        p.name as product_name,
+        p.category as product_category,
+        p.risk_level as product_risk_level,
+        p.current_price as product_current_price,
+        (i.units * p.current_price) as current_value,
+        ((i.units * p.current_price) - i.amount) as gain_loss,
+        (((i.units * p.current_price) - i.amount) / i.amount * 100) as gain_loss_percentage
+      FROM investments i
+      JOIN investment_products p ON i.product_id = p.id
+      WHERE i.user_id = ? AND i.product_id = ? AND i.status = 'active'
+      ORDER BY i.investment_date DESC
+      LIMIT 1
+    `;
+    
+    const investments = await executeQuery(query, [userId, productId]);
+    
+    return investments.length > 0 ? investments[0] : null;
   }
 }
 

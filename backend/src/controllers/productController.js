@@ -4,6 +4,7 @@
  */
 
 const ProductModel = require('../models/productModel');
+const InvestmentModel = require('../models/investmentModel');
 const AIService = require('../services/aiService');
 const { logger } = require('../config/db');
 const { validationResult } = require('express-validator');
@@ -63,7 +64,7 @@ class ProductController {
         riskLevel,
         expectedReturn,
         minimumInvestment,
-        maximumInvestment,
+        maximumInvestment: maximumInvestment || null,
         currentPrice,
         currency,
         createdBy: req.user.id
@@ -108,43 +109,22 @@ class ProductController {
         search
       } = req.query;
 
-      let products;
-      
-      if (search) {
-        // Search products
-        products = await ProductModel.searchProducts(search, parseInt(limit));
-        res.json({
-          success: true,
-          data: {
-            products,
-            pagination: {
-              page: 1,
-              limit: parseInt(limit),
-              total: products.length,
-              totalPages: 1,
-              hasNext: false,
-              hasPrev: false
-            }
-          }
-        });
-      } else {
-        // Get products with filters
-        products = await ProductModel.getAllProducts({
-          page: parseInt(page),
-          limit: parseInt(limit),
-          category,
-          riskLevel,
-          minPrice: minPrice ? parseFloat(minPrice) : undefined,
-          maxPrice: maxPrice ? parseFloat(maxPrice) : undefined,
-          sortBy,
-          sortOrder
-        });
+      const products = await ProductModel.getAllProducts({
+        page: parseInt(page),
+        limit: parseInt(limit),
+        category,
+        riskLevel,
+        minPrice: minPrice ? parseFloat(minPrice) : undefined,
+        maxPrice: maxPrice ? parseFloat(maxPrice) : undefined,
+        search,
+        sortBy,
+        sortOrder
+      });
 
-        res.json({
-          success: true,
-          data: products
-        });
-      }
+      res.json({
+        success: true,
+        data: products
+      });
     } catch (error) {
       logger.error('Get products error:', error);
       res.status(500).json({
@@ -220,6 +200,9 @@ class ProductController {
       }
 
       const updateData = req.body;
+      if (updateData.maximumInvestment === '') {
+        updateData.maximumInvestment = null;
+      }
       
       // Generate AI description if description is being updated
       if (updateData.description === '' || updateData.description === null) {
@@ -239,6 +222,10 @@ class ProductController {
       }
 
       const updatedProduct = await ProductModel.updateProduct(parseInt(id), updateData);
+
+      if (updateData.currentPrice && Number(updateData.currentPrice) !== existingProduct.current_price) {
+        await InvestmentModel.revalueByProduct(existingProduct.id, updateData.currentPrice);
+      }
 
       logger.info('Product updated successfully', { 
         productId: id, 

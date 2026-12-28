@@ -6,6 +6,24 @@
 const { logger } = require('../config/db');
 const { executeQuery } = require('../config/db');
 
+const SENSITIVE_KEYS = ['password', 'confirmPassword', 'currentPassword', 'newPassword', 'token'];
+
+// Serialize a body for logging without credentials
+const redact = (body) => JSON.stringify(body, (key, value) => (
+  SENSITIVE_KEYS.includes(key) ? '[REDACTED]' : value
+));
+
+const redactResponse = (body) => {
+  try {
+    return redact(JSON.parse(body));
+  } catch (error) {
+    return String(body);
+  }
+};
+
+// Verification and reset links carry their token in the path
+const redactUrl = (url) => url.replace(/(verify-email|reset-password)\/[^/?]+/, '$1/[REDACTED]');
+
 /**
  * Log all API requests and responses
  * @param {Object} req - Express request object
@@ -29,6 +47,8 @@ const requestLogger = async (req, res, next) => {
     const responseTime = endTime - startTime;
     
     try {
+      const loggedResponse = redactResponse(responseBody);
+
       // Extract user information
       let userId = null;
       let email = null;
@@ -43,14 +63,14 @@ const requestLogger = async (req, res, next) => {
         user_id: userId,
         email: email,
         method: req.method,
-        endpoint: req.originalUrl,
+        endpoint: redactUrl(req.originalUrl),
         status_code: res.statusCode,
-        request_body: req.method !== 'GET' ? JSON.stringify(req.body) : null,
-        response_body: responseBody.length > 1000 ? 'Response too large' : responseBody,
+        request_body: req.method !== 'GET' ? redact(req.body) : null,
+        response_body: loggedResponse.length > 1000 ? 'Response too large' : loggedResponse,
         response_time_ms: responseTime,
         ip_address: req.ip || req.connection.remoteAddress,
         user_agent: req.get('User-Agent'),
-        error_message: res.statusCode >= 400 ? responseBody : null
+        error_message: res.statusCode >= 400 ? loggedResponse : null
       };
 
       // Insert into database
@@ -78,7 +98,7 @@ const requestLogger = async (req, res, next) => {
       // Log to file
       logger.info('API Request', {
         method: req.method,
-        url: req.originalUrl,
+        url: redactUrl(req.originalUrl),
         status: res.statusCode,
         responseTime: `${responseTime}ms`,
         user: email || 'anonymous',
@@ -178,7 +198,7 @@ const securityLogger = (req, res, next) => {
       userAgent: req.get('User-Agent'),
       url: req.originalUrl,
       method: req.method,
-      body: req.body,
+      body: redact(req.body),
       query: req.query,
       params: req.params
     });

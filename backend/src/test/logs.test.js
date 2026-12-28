@@ -26,7 +26,7 @@ describe('Log Controller', () => {
     // Create test admin
     const adminQuery = `
       INSERT INTO users (email, password_hash, first_name, last_name, is_admin, is_verified, risk_appetite)
-      VALUES ('admin@example.com', '$2b$10$test', 'Admin', 'User', TRUE, TRUE, 'moderate')
+      VALUES ('testadmin@example.com', '$2b$10$test', 'Admin', 'User', TRUE, TRUE, 'moderate')
     `;
     const adminResult = await executeQuery(adminQuery);
     adminId = adminResult.insertId;
@@ -39,7 +39,7 @@ describe('Log Controller', () => {
     );
 
     adminToken = jwt.sign(
-      { userId: adminId, email: 'admin@example.com', isAdmin: true },
+      { userId: adminId, email: 'testadmin@example.com', isAdmin: true },
       process.env.JWT_SECRET || 'test-secret',
       { expiresIn: '1h' }
     );
@@ -52,7 +52,7 @@ describe('Log Controller', () => {
         (?, 'testuser@example.com', 'POST', '/api/investments', 201, 200, '127.0.0.1', 'test-agent', NULL),
         (?, 'testuser@example.com', 'GET', '/api/investments', 200, 120, '127.0.0.1', 'test-agent', NULL),
         (?, 'testuser@example.com', 'POST', '/api/investments', 400, 50, '127.0.0.1', 'test-agent', 'Validation failed'),
-        (?, 'admin@example.com', 'GET', '/api/logs/transactions', 200, 100, '127.0.0.1', 'test-agent', NULL)
+        (?, 'testadmin@example.com', 'GET', '/api/logs/transactions', 200, 100, '127.0.0.1', 'test-agent', NULL)
     `;
     await executeQuery(logQuery, [userId, userId, userId, userId, adminId]);
   });

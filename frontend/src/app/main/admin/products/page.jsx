@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { 
   Plus, 
   Search, 
@@ -15,7 +14,6 @@ import {
   DollarSign
 } from 'lucide-react';
 import { productsAPI } from '../../../../services/api';
-import { useAuth } from '../../../../hooks/useAuth';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 
@@ -36,22 +34,12 @@ export default function AdminProductsPage() {
     totalPages: 0
   });
 
-  const { user, isAdmin } = useAuth();
-  const router = useRouter();
-
-  // Redirect if not admin
-  if (!isAdmin()) {
-    router.push('/main/dashboard');
-    return null;
-  }
-
   useEffect(() => {
     loadProducts();
   }, [filters, pagination.page]);
 
   const loadProducts = async () => {
     try {
-      setLoading(true);
       const params = {
         ...filters,
         page: pagination.page,

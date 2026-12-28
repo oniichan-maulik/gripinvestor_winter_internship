@@ -2,10 +2,20 @@
 
 A full-stack investment platform, built as a personal project. This platform provides users with the ability to discover, invest in, and manage various investment products with AI-powered insights and recommendations.
 
+## 📸 Screenshots
+
+| Dashboard | Investments |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Investments](docs/screenshots/investments.png) |
+| **Products** | **Manage products (admin)** |
+| ![Products](docs/screenshots/products.png) | ![Manage products](docs/screenshots/admin-products.png) |
+| **Transaction logs** | **Profile** |
+| ![Transaction logs](docs/screenshots/transaction-logs.png) | ![Profile](docs/screenshots/profile.png) |
+
 ## 🚀 Features
 
 ### Backend Features
-- **Authentication System**: JWT-based authentication with email verification, password reset, and AI-powered password strength analysis
+- **Authentication System**: JWT-based authentication with email verification, password reset, and password strength analysis
 - **Product Management**: CRUD operations for investment products with AI-generated descriptions and recommendations
 - **Investment System**: Portfolio management with real-time tracking, performance analytics, and AI insights
 - **Transaction Logging**: Comprehensive API call logging with AI-powered error analysis and summaries
@@ -13,8 +23,8 @@ A full-stack investment platform, built as a personal project. This platform pro
 - **Database**: MySQL with optimized schemas and seed data
 
 ### Frontend Features
-- **Modern UI**: Built with Next.js 14, React 18, and TailwindCSS
-- **Authentication Pages**: Login, signup, and password management with AI password strength meter
+- **Modern UI**: Built with Next.js 16, React 18, and TailwindCSS
+- **Authentication Pages**: Login, signup, and password management with password strength meter
 - **Dashboard**: Portfolio overview with charts, AI insights, and performance tracking
 - **Product Discovery**: Advanced filtering, search, and AI-powered recommendations
 - **Investment Management**: Portfolio views, investment forms, and performance analytics
@@ -22,7 +32,6 @@ A full-stack investment platform, built as a personal project. This platform pro
 - **Responsive Design**: Mobile-first design with dark/light mode support
 
 ### AI Integration
-- **Password Strength Analysis**: Real-time password strength assessment with improvement suggestions
 - **Product Descriptions**: AI-generated product descriptions for better user understanding
 - **Investment Recommendations**: Personalized product recommendations based on user profile
 - **Portfolio Insights**: AI-powered portfolio analysis and performance insights
@@ -40,7 +49,7 @@ A full-stack investment platform, built as a personal project. This platform pro
 - **Docker** for containerization
 
 ### Frontend
-- **Next.js 14** with App Router
+- **Next.js 16** with App Router
 - **React 18** with hooks
 - **TailwindCSS** for styling
 - **Recharts** for data visualization
@@ -56,10 +65,10 @@ A full-stack investment platform, built as a personal project. This platform pro
 
 ## 📋 Prerequisites
 
-- Node.js 18+ 
+- Node.js 20.9+ 
 - Docker and Docker Compose
 - MySQL 8.0+
-- OpenAI API key (for AI features)
+- OpenAI API key (optional, for AI features)
 
 ## 🚀 Quick Start
 
@@ -81,6 +90,7 @@ DB_PORT=3306
 DB_NAME=mini_investment_platform
 DB_USER=investment_user
 DB_PASSWORD=investment_password
+# node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 JWT_SECRET=your-super-secret-jwt-key-change-in-production
 JWT_EXPIRES_IN=24h
 EMAIL_SERVICE_API_KEY=your-email-service-api-key
@@ -94,10 +104,12 @@ NEXT_PUBLIC_API_URL=http://localhost:3001
 NEXT_PUBLIC_APP_NAME=Mini Investment Platform
 ```
 
+Without email credentials, development logs verification and password reset links to the backend console. Without an OpenAI key, AI features use built-in rules.
+
 ### 3. Docker Setup (Recommended)
 ```bash
 # Start all services
-docker-compose up -d
+docker-compose up -d --build
 
 # View logs
 docker-compose logs -f
@@ -126,6 +138,8 @@ npm run dev
 ```bash
 # Create database
 mysql -u root -p < mysql/init.sql
+# Create the application user and let it create test databases
+mysql -u root -p < mysql/test-db.sql
 ```
 
 ## 🗄️ Database Schema
@@ -142,6 +156,7 @@ The platform uses MySQL with the following main tables:
 ### Seed Data
 The database includes:
 - Admin user: `admin@example.com` / `AdminPassword123!`
+- Regular user: `john.doe@example.com` / `UserPassword123!`
 - Sample users with different risk appetites
 - Pre-configured investment products
 - Sample investment records
@@ -194,8 +209,8 @@ npm run test:coverage   # Coverage report
 ```
 
 ### Test Status
-- Backend: 116 API and model tests. Most fail at the moment and need a MySQL test database.
-- Frontend: 12 login page tests, which fail at the moment.
+- Backend: 123 API, model and service tests. They need MySQL running, and create their own `mini_investment_platform_test_*` databases.
+- Frontend: 12 login page tests.
 
 ## 📚 API Documentation
 
@@ -236,8 +251,9 @@ npm run test:coverage   # Coverage report
 | `DB_HOST` | Database host | `localhost` |
 | `DB_PORT` | Database port | `3306` |
 | `DB_NAME` | Database name | `mini_investment_platform` |
-| `JWT_SECRET` | JWT secret key | Required |
-| `OPENAI_API_KEY` | OpenAI API key | Required |
+| `JWT_SECRET` | Private random value that signs logins. Unset or placeholder: random per start in development, refuses to start in production | Required in production |
+| `DB_SSL` | `true` connects to MySQL over verified TLS. MySQL 8 logins need it in production | `false` |
+| `OPENAI_API_KEY` | OpenAI API key | Optional |
 
 #### Frontend
 | Variable | Description | Default |
@@ -299,7 +315,7 @@ docker-compose ps
 ## 🤖 AI Features
 
 ### Password Strength Analysis
-- Real-time password strength assessment
+- Real-time password strength assessment, computed locally: passwords are never sent to OpenAI
 - Improvement suggestions
 - Security recommendations
 

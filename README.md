@@ -1,6 +1,6 @@
 # Mini Investment Platform
 
-A comprehensive investment platform built for the Grip Invest Winter Internship 2025. This platform provides users with the ability to discover, invest in, and manage various investment products with AI-powered insights and recommendations.
+A full-stack investment platform, built as a personal project. This platform provides users with the ability to discover, invest in, and manage various investment products with AI-powered insights and recommendations.
 
 ## 🚀 Features
 
@@ -398,7 +398,7 @@ cd frontend && npm install
 
 ## 📄 License
 
-This project is created for the Grip Invest Winter Internship 2025.
+This is a personal project.
 
 ## 👥 Contributing
 
@@ -428,4 +428,4 @@ For support and questions:
 
 ---
 
-**Built with ❤️ for Grip Invest Winter Internship 2025**
+**Built by [Maulik Gupta](https://github.com/oniichan-maulik)**

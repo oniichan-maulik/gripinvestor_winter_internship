@@ -1,5 +1,5 @@
 -- Mini Investment Platform Database Schema
--- Created for Grip Invest Winter Internship 2025
+-- Personal project
 
 -- Create database if not exists
 CREATE DATABASE IF NOT EXISTS mini_investment_platform;
@@ -127,7 +127,7 @@ CREATE TABLE portfolio_snapshots (
 
 -- Create admin user (password: admin123)
 INSERT INTO users (email, password_hash, first_name, last_name, is_admin, is_verified, risk_appetite) VALUES
-('admin@gripinvest.com', '$2b$10$rQZ8K9mN2pL1vX3yB6cD7eF8gH9iJ0kL1mN2oP3qR4sT5uV6wX7yZ8', 'Admin', 'User', TRUE, TRUE, 'moderate');
+('admin@example.com', '$2b$10$rQZ8K9mN2pL1vX3yB6cD7eF8gH9iJ0kL1mN2oP3qR4sT5uV6wX7yZ8', 'Admin', 'User', TRUE, TRUE, 'moderate');
 
 -- Create sample regular users (password: user123)
 INSERT INTO users (email, password_hash, first_name, last_name, is_verified, risk_appetite) VALUES

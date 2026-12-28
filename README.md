@@ -35,7 +35,7 @@ A full-stack investment platform, built as a personal project. This platform pro
 - **MySQL** database with connection pooling
 - **JWT** for authentication
 - **OpenAI API** for AI features
-- **Jest** for testing (75%+ coverage)
+- **Jest** for testing
 - **Winston** for logging
 - **Docker** for containerization
 
@@ -51,7 +51,7 @@ A full-stack investment platform, built as a personal project. This platform pro
 ### DevOps
 - **Docker & Docker Compose** for containerization
 - **Health checks** for all services
-- **Redis** for caching and session management
+- **Redis** container included, not used by the backend yet
 - **Comprehensive logging** with structured logs
 
 ## 📋 Prerequisites
@@ -193,9 +193,9 @@ npm run test:watch      # Watch mode
 npm run test:coverage   # Coverage report
 ```
 
-### Test Coverage
-- Backend: 75%+ coverage with comprehensive API and unit tests
-- Frontend: 75%+ coverage with component and integration tests
+### Test Status
+- Backend: 116 API and model tests. Most fail at the moment and need a MySQL test database.
+- Frontend: 12 login page tests, which fail at the moment.
 
 ## 📚 API Documentation
 

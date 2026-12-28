@@ -147,7 +147,7 @@ app.get('/api', (req, res) => {
       logs: '/api/logs',
       health: '/health'
     },
-    documentation: 'https://github.com/gripinvest/mini-investment-platform'
+    documentation: 'https://github.com/oniichan-maulik/mini-investment-platform'
   });
 });
 

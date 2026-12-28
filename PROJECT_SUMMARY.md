@@ -2,7 +2,7 @@
 
 ## 🎯 Project Overview
 
-The **Mini Investment Platform** is a comprehensive full-stack investment management system built for the Grip Invest Winter Internship 2025. This project demonstrates advanced software engineering practices, modern web technologies, and professional-grade features suitable for a production environment.
+The **Mini Investment Platform** is a comprehensive full-stack investment management system built as a personal project. This project demonstrates advanced software engineering practices, modern web technologies, and professional-grade features suitable for a production environment.
 
 ## ✅ Completed Deliverables
 
@@ -14,7 +14,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 - **✅ Advanced Logging** with Winston and database logging
 - **✅ Security Middleware** with rate limiting, CORS, and data sanitization
 - **✅ Email Service** with Nodemailer for notifications
-- **✅ Comprehensive Testing** with Jest (75%+ coverage)
+- **✅ Comprehensive Testing** with Jest
 - **✅ API Documentation** with detailed endpoint specifications
 
 ### 2. Frontend Implementation (100% Complete)
@@ -108,7 +108,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 ### Backend
 - **Node.js 18+** with Express.js framework
 - **MySQL 8.0** with connection pooling
-- **Redis** for caching and session management
+- **Redis** container included, not used by the backend yet
 - **JWT** for authentication
 - **OpenAI API** for AI features
 - **Winston** for logging
@@ -135,7 +135,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 
 ### Performance Optimizations
 - Database connection pooling
-- Redis caching for frequently accessed data
+- Redis caching (planned)
 - Image optimization and lazy loading
 - Code splitting and bundle optimization
 - CDN-ready static assets
@@ -173,7 +173,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 
 ## 📊 Testing Coverage
 
-### Backend Testing (75%+ Coverage)
+### Backend Testing
 - Unit tests for all models
 - Integration tests for API endpoints
 - Authentication and authorization tests
@@ -238,7 +238,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 ### For Developers
 - Clean, maintainable codebase
 - Comprehensive documentation
-- Extensive testing coverage
+- Jest test suites
 - Modern development practices
 - Scalable architecture
 
@@ -281,7 +281,7 @@ The **Mini Investment Platform** is a comprehensive full-stack investment manage
 
 ### Technical Excellence
 - ✅ **100% Feature Completion** - All requirements implemented
-- ✅ **75%+ Test Coverage** - Comprehensive testing suite
+- ✅ **Test Suite** - Jest tests written, not passing yet
 - ✅ **Production Ready** - Full deployment configuration
 - ✅ **Security First** - Multiple security layers implemented
 - ✅ **AI Integration** - Advanced AI features throughout

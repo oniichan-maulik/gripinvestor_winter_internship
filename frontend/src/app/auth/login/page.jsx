@@ -201,7 +201,7 @@ export default function LoginPage() {
               Demo Credentials
             </h3>
             <div className="text-xs text-secondary-600 space-y-1">
-              <p><strong>Admin:</strong> admin@gripinvest.com / admin123</p>
+              <p><strong>Admin:</strong> admin@example.com / admin123</p>
               <p><strong>User:</strong> john.doe@example.com / user123</p>
             </div>
           </div>

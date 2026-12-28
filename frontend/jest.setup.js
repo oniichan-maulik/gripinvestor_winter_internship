@@ -166,7 +166,7 @@ global.testUtils = {
   // Mock admin user
   mockAdminUser: {
     id: 1,
-    email: 'admin@gripinvest.com',
+    email: 'admin@example.com',
     firstName: 'Admin',
     lastName: 'User',
     isAdmin: true,

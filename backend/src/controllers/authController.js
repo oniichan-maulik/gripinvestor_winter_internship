@@ -460,7 +460,7 @@ class AuthController {
       const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/verify-email/${token}`;
       
       const mailOptions = {
-        from: process.env.EMAIL_FROM || 'noreply@gripinvest.com',
+        from: process.env.EMAIL_FROM || 'noreply@example.com',
         to: email,
         subject: 'Verify Your Email - Mini Investment Platform',
         html: `
@@ -491,7 +491,7 @@ class AuthController {
       const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password/${token}`;
       
       const mailOptions = {
-        from: process.env.EMAIL_FROM || 'noreply@gripinvest.com',
+        from: process.env.EMAIL_FROM || 'noreply@example.com',
         to: email,
         subject: 'Password Reset - Mini Investment Platform',
         html: `

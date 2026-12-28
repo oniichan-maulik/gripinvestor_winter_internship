@@ -50,7 +50,7 @@ describe('LoginPage', () => {
     render(<LoginPage />);
 
     expect(screen.getByText('Demo Credentials')).toBeInTheDocument();
-    expect(screen.getByText(/admin@gripinvest.com/)).toBeInTheDocument();
+    expect(screen.getByText(/admin@example.com/)).toBeInTheDocument();
     expect(screen.getByText(/john.doe@example.com/)).toBeInTheDocument();
   });
 

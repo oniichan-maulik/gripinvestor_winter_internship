@@ -25,7 +25,7 @@ describe('Products API', () => {
     const adminLogin = await request(app)
       .post('/api/auth/login')
       .send({
-        email: 'admin@gripinvest.com',
+        email: 'admin@example.com',
         password: 'admin123'
       });
     adminToken = adminLogin.body.data.token;
